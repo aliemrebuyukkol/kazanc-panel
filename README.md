@@ -106,4 +106,6 @@ Uygulamayı derleyip `/Applications` klasörüne kurar. Xcode ve Node gerekir. S
 
 ## Lisans
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md). Ticari amaç olmadan kullanabilir, değiştirebilir ve paylaşabilirsiniz; paylaşırken lisansı ve telif satırını koruyun. Ticari kullanım için izin gerekir.
+[PolyForm Noncommercial 1.0.0](LICENSE.md) ve bir ek izin. Ticari amaç olmadan kullanabilir, değiştirebilir ve paylaşabilirsiniz; paylaşırken lisansı ve telif satırını koruyun. Ek izin dışındaki ticari kullanım için izin gerekir.
+
+**Ek izin:** Para kazandırsalar bile kendi uygulama ve oyunlarınızın gelirini bu panelle izleyebilirsiniz. Paneli satmak, ücretli bir ürün veya hizmetin parçası yapmak ya da başkaları için ücretle çalıştırmak yasaktır.

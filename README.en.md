@@ -82,4 +82,6 @@ App Store earnings are estimates after Apple's commission and can differ from yo
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md). You may use, change and share it for noncommercial purposes; keep the license and copyright line when sharing. Commercial use requires permission.
+[PolyForm Noncommercial 1.0.0](LICENSE.md) plus an additional permission. You may use, change and share it for noncommercial purposes; keep the license and copyright line when sharing. Commercial use beyond the additional permission requires consent.
+
+**Additional permission:** You may use the panel to track the revenue of your own apps and games, even if they earn money. You may not sell the panel, make it part of a paid product or service, or run it for others for a fee.

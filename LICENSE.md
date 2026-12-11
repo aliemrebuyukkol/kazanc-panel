@@ -1,5 +1,13 @@
 Required Notice: Copyright 2026 aliemrebuyukkol (https://github.com/aliemrebuyukkol/kazanc-panel)
 
+# Additional Permission
+
+In addition to the PolyForm Noncommercial License 1.0.0 below, the licensor grants you a license to use and change the software to view and track the revenue and download data of apps and games that you or your company own or publish, even if those apps and games earn money.
+
+This additional permission does not allow you to sell the software, offer it or a modified version of it as a paid product or service, include it in one, or run it for others for a fee. All other terms of the license below still apply.
+
+---
+
 # PolyForm Noncommercial License 1.0.0
 
 <https://polyformproject.org/licenses/noncommercial/1.0.0>

@@ -103,3 +103,7 @@ Uygulamayı derleyip `/Applications` klasörüne kurar. Xcode ve Node gerekir. S
 `server.mjs` sunucu, `lib/` veri kaynakları, `public/` arayüzdür. Piksel sahne (`scene.js`) ve sesler (`sound.js`) tamamen kodla üretilir.
 
 **Yeni dil eklemek:** `public/en.js` dosyasının çevrilmiş bir eşini yazın; dili `public/i18n.js`, `server.mjs` içindeki dosya listesi ve `index.html` içindeki dil menüsüne ekleyin.
+
+## Lisans
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md). Ticari amaç olmadan kullanabilir, değiştirebilir ve paylaşabilirsiniz; paylaşırken lisansı ve telif satırını koruyun. Ticari kullanım için izin gerekir.

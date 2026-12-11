@@ -79,3 +79,7 @@ Settings and reports stay in `~/.kazanc-panel` on your Mac. The panel connects o
 ## Good to know
 
 App Store earnings are estimates after Apple's commission and can differ from your payment report. Unity revenue is assumed to be in USD. AdMob amounts are the AdMob Network's estimates and exclude other networks in mediation. Collecting coins is just a game and never changes the numbers.
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md). You may use, change and share it for noncommercial purposes; keep the license and copyright line when sharing. Commercial use requires permission.

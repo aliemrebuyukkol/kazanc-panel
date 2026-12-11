@@ -1,1 +1,1 @@
-{"name":"kazanc-panel","private":true,"version":"0.2.0","type":"module","engines":{"node":">=20"},"scripts":{"start":"node server.mjs","demo":"node server.mjs --demo","dogrula":"node tools/dogrula.mjs","test":"node --test test/*.test.mjs"}}
+{"name":"kazanc-panel","private":true,"license":"PolyForm-Noncommercial-1.0.0","version":"0.2.0","type":"module","engines":{"node":">=20"},"scripts":{"start":"node server.mjs","demo":"node server.mjs --demo","dogrula":"node tools/dogrula.mjs","test":"node --test test/*.test.mjs"}}

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e252e">
+<title>Kazanç Paneli</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header>
+  <h1>Kazanç Paneli</h1>
+  <div class="filters" id="filters" hidden>
+    <label><span class="sr">Dönem</span><select id="f-days"><option value="7">Son 7 gün</option><option value="30" selected>Son 30 gün</option><option value="90">Son 90 gün</option><option value="365">Son 1 yıl</option></select></label>
+    <label><span class="sr">Uygulama</span><select id="f-app"></select></label>
+    <label><span class="sr">Para birimi</span><select id="f-cur"><option>USD</option><option>TRY</option><option>EUR</option></select></label>
+    <button id="refresh" type="button">Yenile</button>
+  </div>
+  <div class="tools"><button id="sound" type="button" aria-pressed="true">Ses açık</button><button id="open-settings" type="button">Ayarlar</button></div>
+</header>
+<div id="notices" aria-live="polite"></div>
+<div id="dash">
+  <section class="hud" id="hud" hidden aria-label="Dönem özeti">
+    <div class="hero"><h2>Kasa <span id="period"></span></h2><p class="num" id="k-total"></p><p class="delta" id="d-total"></p></div>
+    <div><h2><i class="s1"></i>App Store</h2><p class="num" id="k-sales"></p><p class="delta" id="d-sales"></p></div>
+    <div><h2><i class="s2"></i>Unity Ads</h2><p class="num" id="k-ads"></p><p class="delta" id="d-ads"></p></div>
+    <div><h2><i class="s3"></i>İndirme</h2><p class="num" id="k-dl"></p><p class="delta" id="d-dl"></p></div>
+  </section>
+  <section class="market" aria-label="Çarşı">
+    <div class="street" id="street"><div class="world" id="world"><canvas id="cv" aria-hidden="true"></canvas><div id="shops"></div></div></div>
+    <div id="setup" hidden>
+      <h2>Çarşınız açılışa hazır</h2>
+      <p>App Store Connect ve Unity Ads hesaplarınızı bağlayın. Her uygulamanız bir dükkân, her indirme bir müşteri olsun. Anahtarlar bu Mac’te saklanır.</p>
+      <p class="actions"><button id="setup-open" class="primary" type="button">Hesapları bağla</button><button id="setup-demo" type="button">Örnek çarşıyı gez</button></p>
+    </div>
+    <div class="deck" id="deck" hidden>
+      <div class="day"><button id="prev" type="button" aria-label="Önceki gün">◀</button><strong id="day-name"></strong><button id="next" type="button" aria-label="Sonraki gün">▶</button></div>
+      <div class="play"><button id="act" class="primary" type="button"></button><button id="tour" type="button">Dönemi oynat</button></div>
+      <div class="till" id="till"><span id="till-label">Toplanan</span><b id="till-num"></b></div>
+      <button id="goal" type="button"></button>
+      <p id="story" aria-live="polite"></p>
+    </div>
+  </section>
+  <main id="book" hidden>
+    <section class="card"><div class="head"><h2 id="t-money">Günlük kazanç</h2><ul class="legend"><li><i class="s1"></i>App Store</li><li><i class="s2"></i>Unity Ads</li></ul></div><div class="chart" id="c-money"></div><details><summary>Tablo olarak göster</summary><div class="scroll" id="tb-money"></div></details></section>
+    <section class="card"><div class="head"><h2 id="t-dl">Günlük indirme</h2></div><div class="chart" id="c-dl"></div><details><summary>Tablo olarak göster</summary><div class="scroll" id="tb-dl"></div></details></section>
+    <section class="card"><div class="head"><h2>Müşteriler nereden geldi?</h2><span>İndirme</span></div><div id="b-dl"></div><details><summary>Tüm ülkeler</summary><div class="scroll" id="tb-cdl"></div></details></section>
+    <section class="card"><div class="head"><h2>Para nereden geldi?</h2><span>Kazanç</span></div><div id="b-money"></div><details><summary>Tüm ülkeler</summary><div class="scroll" id="tb-cmoney"></div></details></section>
+    <section class="card wide"><div class="head"><h2>Dükkân defteri</h2></div><div class="scroll" id="tb-apps"></div></section>
+    <p class="foot" id="foot"></p>
+  </main>
+</div>
+<div id="tip" role="status" hidden></div>
+<dialog id="goal-dlg" aria-labelledby="g-title"><form id="g-form"><h2 id="g-title">Günlük hedef</h2><label>Günde kazanmak istediğiniz tutar (<span id="g-cur"></span>)<input name="v" inputmode="decimal" autocomplete="off"></label><p id="g-error" role="alert"></p><p class="actions"><button class="primary" type="submit">Hedefi kaydet</button><button type="button" id="g-clear">Hedefi kaldır</button><button type="button" id="g-cancel">Vazgeç</button></p></form></dialog>
+<dialog id="settings" aria-labelledby="s-title">
+  <form id="s-form">
+    <h2 id="s-title">Hesap ayarları</h2>
+    <fieldset><legend>App Store Connect</legend>
+      <label>Anahtar dosyasının yolu (.p8)<input name="p8Path" placeholder="~/.private_keys/AuthKey_XXXX.p8" autocomplete="off" spellcheck="false"></label>
+      <label>Key ID<input name="keyId" autocomplete="off" spellcheck="false"></label>
+      <label>Issuer ID<input name="issuerId" autocomplete="off" spellcheck="false"></label>
+      <label>Vendor numarası<input name="vendor" inputmode="numeric" autocomplete="off"><small>App Store Connect › Payments and Financial Reports, sol üst</small></label>
+    </fieldset>
+    <fieldset><legend>Unity Ads</legend>
+      <label>Organization core ID<input name="orgId" autocomplete="off" spellcheck="false"></label>
+      <label>Monetization Stats API anahtarı<input name="apiKey" type="password" autocomplete="new-password"><small>Unity Monetization › Settings › API management</small></label>
+    </fieldset>
+    <fieldset id="s-map" hidden><legend>Unity oyunu hangi uygulama?</legend><div id="s-map-rows"></div></fieldset>
+    <p id="s-error" role="alert"></p>
+    <p class="actions"><button class="primary" type="submit">Kaydet</button><button type="button" id="s-cancel">Vazgeç</button></p>
+  </form>
+</dialog>
+</body>
+</html>

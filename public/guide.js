@@ -1,0 +1,81 @@
+import { tx } from './i18n.js';
+// Ayarlardaki her bilgi için: nerede, nasıl gidilir, neye benzer. Menü adları sitelerdeki İngilizce hâlleriyle yazılır.
+const ASC = 'App Store Connect', KEYS = 'https://appstoreconnect.apple.com/access/integrations/api', UNITY = 'https://cloud.unity.com/monetization';
+const keys = (mark, rows) => ({ url: 'appstoreconnect.apple.com', tabs: ['Apps', 'Users and Access', 'Business'], on: 'Users and Access', side: ['Team Keys', 'Individual Keys'], sideOn: 'Team Keys', rows: rows.map(r => ({ ...r, mark: r.id === mark })) });
+const KEYROWS = [{ id: 'issuer', t: 'Issuer ID', v: '57246542-96fe-…  Copy' }, { id: 'new', t: 'Active', v: '+' }, { id: 'key', t: 'KEY ID', v: '2X9R4HXF34' }, { id: 'dl', t: 'Kazanç Paneli', v: 'Download API Key' }];
+
+export const GUIDE = {
+  p8Path: {
+    site: ASC, url: KEYS, path: [ASC, 'Users and Access', 'Integrations', 'Team Keys', 'Download API Key'], sketch: keys('dl', KEYROWS),
+    steps: ['Sayfayı açıp Account Holder veya Admin hesabıyla girin. “Request Access” çıkarsa önce hesap sahibinin erişim istemesi gerekir.',
+      '“Team Keys” sekmesini seçin.', '“Generate API Key” ya da + düğmesine basın. Ad olarak “Kazanç Paneli” yazın, Access için “Sales and Reports” seçin, “Generate” deyin.',
+      'Yeni anahtarın yanındaki “Download API Key” ile dosyayı indirin. Adı AuthKey_XXXXXXXXXX.p8 biçimindedir.',
+      'Dosyayı Finder’da seçip ⌥ ⌘ C tuşlarına basın: yolu kopyalanır. Bu kutuya ⌘ V ile yapıştırın.'],
+    notes: ['Anahtar yalnızca bir kez indirilebilir, dosyayı silmeyin. Elinizde uygun yetkili bir .p8 varsa onu kullanın.', '“Individual” anahtarlar satış raporlarını okuyamaz.'],
+  },
+  keyId: {
+    site: ASC, url: KEYS, path: [ASC, 'Users and Access', 'Integrations', 'Team Keys', 'Key ID'], sketch: keys('key', KEYROWS),
+    steps: ['Kolay yol: .p8 dosyasının adında AuthKey_ ile .p8 arasındaki 10 karakterdir. Dosya yolunu girdiğinizde bu kutu kendiliğinden dolar.', 'Sayfadan bulmak için “Team Keys” listesinde anahtarınızın Key ID sütununa bakın.', 'Üzerine gelince çıkan “Copy Key ID” ile kopyalayın.'],
+  },
+  issuerId: {
+    site: ASC, url: KEYS, path: [ASC, 'Users and Access', 'Integrations', 'Team Keys', 'Issuer ID'], sketch: keys('issuer', KEYROWS),
+    steps: ['Aynı sayfada “Team Keys” sekmesini seçin.', 'Sayfanın üst kısmındaki “Issuer ID”nin yanındaki “Copy”ye basın.'],
+    notes: ['Tirelerle ayrılmış, 36 karakterlik uzun bir koddur. Bütün anahtarlarınız için aynıdır.'],
+  },
+  vendor: {
+    site: ASC, url: 'https://appstoreconnect.apple.com/itc/payments_and_financial_reports', path: [ASC, 'Payments and Financial Reports', 'Sol üst köşe'],
+    sketch: { url: 'appstoreconnect.apple.com', tabs: ['Payments and Financial Reports'], on: 'Payments and Financial Reports', side: [], rows: [{ t: 'Ad Soyad veya şirket adınız', v: '' }, { t: 'Vendor #', v: '8xxxxxxx', mark: true }] },
+    steps: ['Sayfayı açın. Üstte “Reports” sekmesi görürseniz seçin.', 'Sol üstte adınızın veya şirketinizin hemen altındaki numarayı kopyalayın. Yalnızca rakamları girin.'],
+    notes: ['Account Holder, Admin veya Finance yetkisi gerekir.', 'Birden fazla numara varsa uygulamalarınızın kazandığı hesabınkini seçin.'],
+  },
+  orgId: {
+    site: 'Unity', url: UNITY, path: ['Unity Monetization', 'Settings', 'Organization', 'Organization Core ID'],
+    sketch: { url: 'cloud.unity.com/monetization', tabs: ['Monetization'], on: 'Monetization', side: ['Settings', 'Organization', 'API management'], sideOn: 'Organization', rows: [{ t: 'Organization name', v: 'Stüdyonuz' }, { t: 'Organization Core ID', v: '1234567…', mark: true }, { t: 'Developer ID', v: '…' }] },
+    steps: ['Unity’ye girip sağ kuruluşta olduğunuzu kontrol edin.', '“Monetization” menüsünde “Settings”i açıp kuruluş (Organization) ayarlarına geçin.', '“Organization Core ID” satırındaki değeri kopyalayın.'],
+    notes: ['“Developer ID” veya oyunun “Game ID”si değildir; bunlar çalışmaz.', 'Oyun başka bir kuruluşa taşınırsa bu kod değişir.'],
+  },
+  apiKey: {
+    site: 'Unity', url: UNITY, path: ['Unity Monetization', 'Settings', 'API management', 'Monetization Stats API Access'],
+    sketch: { url: 'cloud.unity.com/monetization', tabs: ['Monetization'], on: 'Monetization', side: ['Settings', 'Organization', 'API management'], sideOn: 'API management', rows: [{ t: 'Monetization Stats API Access', v: 'Copy', mark: true }, { t: '', v: 'Create Api Key' }] },
+    steps: ['“Monetization” menüsünde “Settings” › “API management” sayfasını açın.', '“Monetization Stats API Access” bölümündeki anahtarı kopyalayın. Anahtar yoksa “Create Api Key”e basın.'],
+    notes: ['“Service accounts” altındaki anahtar farklıdır, burada çalışmaz.', 'Anahtar yalnızca bu Mac’te saklanır.'],
+  },
+};
+
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+function sketch(s) {
+  const box = el('div', 'sk'); box.setAttribute('aria-hidden', 'true'); box.append(el('div', 'sk-url', s.url));
+  const tabs = el('div', 'sk-tabs'); for (const t of s.tabs) tabs.append(el('span', t === s.on ? 'on' : '', t));
+  const body = el('div', 'sk-body'), side = el('div', 'sk-side'), rows = el('div', 'sk-rows');
+  for (const t of s.side) side.append(el('span', t === s.sideOn ? 'on' : '', t));
+  for (const r of s.rows) { const d = el('div', r.mark ? 'mark' : ''); d.append(el('span', '', tx(r.t)), el('b', '', tx(r.v))); if (r.mark) d.append(el('em', '', tx('◀ burada'))); rows.append(d); }
+  if (s.side.length) body.append(side); body.append(rows); box.append(tabs, body); return box;
+}
+export function buildGuides(form) {
+  for (const [name, g] of Object.entries(GUIDE)) {
+    const label = form.elements[name].closest('label'), d = el('details', 'guide'); d.id = `guide-${name}`;
+    d.append(el('summary', '', tx('Bunu nereden bulurum?')));
+    const path = el('p', 'path'); g.path.forEach((p, i) => { if (i) { const a = el('span', 'sep', '›'); path.append(a); } path.append(el('b', '', tx(p))); });
+    const steps = el('ol'); for (const s of g.steps) steps.append(el('li', '', tx(s)));
+    const link = el('a', 'go', tx('{x} sayfasını aç ↗', { x: g.site })); link.href = g.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    d.append(path, sketch(g.sketch), steps); for (const n of g.notes ?? []) d.append(el('p', 'note', tx(n)));
+    d.append(link, el('small', '', tx('Çizim temsilidir; sitenin görünümü değişmiş olabilir.'))); label.after(d);
+    d.addEventListener('toggle', () => { if (d.open) for (const o of form.querySelectorAll('.guide')) if (o !== d) o.open = false; });
+  }
+}
+export function openGuide(name) { const d = document.getElementById(`guide-${name}`); if (!d) return; d.open = true; d.scrollIntoView({ block: 'nearest' }); }
+// Finder'dan veya Terminal'den yapıştırılan yolun tırnak ve kaçışlarını temizler.
+export const cleanPath = s => s.trim().replace(/^file:\/\//, '').replace(/^(['"])(.*)\1$/, '$2').replace(/\\ /g, ' ');
+export const keyIdFrom = p => /(?:^|\/)AuthKey_([A-Z0-9]{10})\.p8$/.exec(cleanPath(p))?.[1] ?? '';
+export function hint(name, v, all) {
+  v = v.trim(); if (!v) return '';
+  if (name === 'p8Path') { const p = cleanPath(v); return /(^|\/)SubscriptionKey_/.test(p) ? tx('Bu, uygulama içi satın alma anahtarı. Adı AuthKey_ ile başlayan dosya gerekiyor.') : /(^|\/)ApiKey_/.test(p) ? tx('Bu dosya “Individual” anahtara benziyor; o tür satış raporlarını okuyamaz. “Team Keys” altından alınan AuthKey_… dosyası gerekiyor.') : !/\.p8$/.test(p) ? tx('Dosya yolu .p8 ile bitmeli.') : !/^(~\/|\/[^/]+\/)/.test(p) ? tx('Yalnızca dosya adı yetmez; yolun tamamını yapıştırın.') : ''; }
+  if (name === 'keyId') { const k = keyIdFrom(all.p8Path || ''); return k && k !== v ? tx('Dosya adındaki Key ID farklı: {k}', { k }) : !/^[A-Z0-9]{10}$/.test(v) ? tx('Key ID genellikle büyük harf ve rakamlardan oluşan 10 karakterdir.') : ''; }
+  if (name === 'issuerId') return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v) ? '' : tx('Issuer ID tirelerle ayrılmış 36 karakter olmalı.');
+  if (name === 'vendor') return /^\d{5,12}$/.test(v) ? '' : tx('Vendor numarası yalnızca rakamlardan oluşur.');
+  return '';
+}
+export function guideFor(source, msg) {
+  if (source === 'unity') return /404|core ID/.test(msg) ? 'orgId' : /40[013]/.test(msg) ? 'apiKey' : null;
+  return /403|\.p8\) okunamadı|geçerli bir \.p8/.test(msg) ? 'p8Path' : /401/.test(msg) ? 'keyId' : /\(400\)|vendor/i.test(msg) ? 'vendor' : null;
+}

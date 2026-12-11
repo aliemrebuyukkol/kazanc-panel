@@ -10,7 +10,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const PORT = Number(process.env.PORT) || 4780;
 const DEMO = process.argv.includes('--demo');
 const CONFIG = path.join(HOME, 'config.json');
-const FILES = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/scene.js': ['scene.js', 'text/javascript'], '/market.js': ['market.js', 'text/javascript'], '/news.js': ['news.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
+const FILES = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/scene.js': ['scene.js', 'text/javascript'], '/market.js': ['market.js', 'text/javascript'], '/news.js': ['news.js', 'text/javascript'], '/guide.js': ['guide.js', 'text/javascript'], '/badges.js': ['badges.js', 'text/javascript'], '/export.js': ['export.js', 'text/javascript'], '/i18n.js': ['i18n.js', 'text/javascript'], '/en.js': ['en.js', 'text/javascript'], '/sound.js': ['sound.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
 const HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
 const inflight = new Map();
 

@@ -1,3 +1,4 @@
+import { findNews } from './news.js';
 import { market } from './market.js';
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -131,6 +132,7 @@ function render() {
   const cmp = new Intl.NumberFormat('tr-TR', { notation: 'compact', maximumFractionDigits: 2 });
   columns('c-money', bk.map(o => ({ ...o, vals: [o.sales * rate(), o.ads * rate()] })), [{ cls: 'f1', icls: 's1', name: 'App Store' }, { cls: 'f2', icls: 's2', name: 'Unity Ads' }], v => money(v / rate()), v => cmp.format(v), false, $('t-money').textContent, !weekly && !sel.value && market.goal() ? market.goal() * rate() : 0);
   columns('c-dl', bk.map(o => ({ ...o, vals: [o.dl] })), [{ cls: 'f3', name: 'indirme' }], v => nf.format(v), v => cmp.format(v), true, $('t-dl').textContent);
+  renderNews(names);
   market.sync();
   const rev = [...bk].reverse();
   table('tb-money', ['Tarih', 'App Store', 'Unity Ads', 'Toplam'], rev.map(o => [o.label, money(o.sales), money(o.ads), money(tot(o))]));
@@ -144,6 +146,22 @@ function render() {
 }
 function setMode(setup, loading) { for (const id of ['hud', 'deck', 'book', 'filters']) $(id).hidden = !!setup; $('setup').hidden = !setup || !!loading; }
 export { render };
+function renderNews(names) {
+  const list = $('news-list'), pct = n => `%${nf.format(Math.round(Math.abs(n)))}`, items = findNews(data); list.replaceChildren(); $('news').hidden = !items.length;
+  for (const n of items) {
+    const name = names.get(n.app) ?? n.app, go = () => { $('f-app').value = n.app; render(); };
+    const [icon, text, action, run] = {
+      downloads: () => [n.p > 0 ? '▲' : '▼', `${name}: indirmeler ${pct(n.p)} ${n.p > 0 ? 'arttı' : 'azaldı'} (${nf.format(n.prev)} → ${nf.format(n.cur)}).`, 'Uygulamayı incele', go],
+      revenue: () => [n.p > 0 ? '▲' : '▼', `${name}: kazanç ${pct(n.p)} ${n.p > 0 ? 'arttı' : 'azaldı'} (${money(n.prev)} → ${money(n.cur)}).`, 'Uygulamayı incele', go],
+      country: () => ['◆', `${country(n.country)} pazarından ${nf.format(n.cur)} indirme geldi; önceki dönemde hiç yoktu.`],
+      best: () => ['★', `En kazançlı gün ${dt(n.day, { day: 'numeric', month: 'long' })}: ${money(n.cur)}.`, 'O güne git', () => market.select(n.day)],
+      free: () => ['●', `${name} ${nf.format(n.cur)} kez indirildi ama bu dönemde kazanç getirmedi.`, 'Uygulamayı incele', go],
+    }[n.type]();
+    const li = el('li'), i = el('span', n.p ? (n.p > 0 ? 'up' : 'down') : 'ic', icon); i.setAttribute('aria-hidden', 'true'); li.append(i, el('p', '', text));
+    if (action) { const b = el('button', '', action); b.type = 'button'; b.onclick = run; li.append(b); }
+    list.append(li);
+  }
+}
 async function load() {
   const id = ++seq; $('dash').classList.add('busy'); $('refresh').disabled = true;
   if (!data) $('notices').replaceChildren(el('p', 'notice', 'Veriler alınıyor. İlk seferde bir dakika kadar sürebilir.'));
@@ -160,7 +178,7 @@ async function openSettings() {
   const f = $('s-form'), s = await (await fetch('/api/settings')).json();
   for (const k of ['p8Path', 'keyId', 'issuerId', 'vendor']) f[k].value = s.apple[k];
   f.orgId.value = s.unity.orgId; f.apiKey.value = ''; f.apiKey.placeholder = s.unity.hasKey ? 'Kayıtlı. Değiştirmek için yazın.' : '';
-  $('s-error').textContent = ''; const box = $('s-map-rows'); box.replaceChildren();
+  $('s-error').textContent = ''; $('s-check').hidden = true; $('s-cancel').textContent = 'Kapat'; const box = $('s-map-rows'); box.replaceChildren();
   const games = data && !data.demo ? data.games : []; $('s-map').hidden = !games.length;
   for (const g of games) { const l = el('label', '', g.name), x = el('select'); x.dataset.game = g.id; x.append(new Option('Otomatik eşleştir', '')); for (const a of data.apps) if (!a.id.startsWith('unity:')) x.append(new Option(a.name, a.id)); x.value = s.mapping[g.id] ?? ''; if (x.selectedIndex < 0) x.value = ''; l.append(x); box.append(l); }
   f.dataset.mapping = JSON.stringify(s.mapping); $('settings').showModal();
@@ -168,13 +186,24 @@ async function openSettings() {
 $('s-form').addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, mapping = JSON.parse(f.dataset.mapping || '{}');
   for (const x of $('s-map-rows').querySelectorAll('select')) if (x.value) mapping[x.dataset.game] = x.value; else delete mapping[x.dataset.game];
-  const btn = f.querySelector('[type=submit]'); btn.disabled = true;
+  const btn = f.querySelector('[type=submit]'); btn.disabled = true; $('s-error').textContent = '';
   try {
     const r = await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ apple: { p8Path: f.p8Path.value, keyId: f.keyId.value, issuerId: f.issuerId.value, vendor: f.vendor.value }, unity: { orgId: f.orgId.value, apiKey: f.apiKey.value }, mapping }) });
     const j = await r.json(); if (!r.ok) { $('s-error').textContent = j.error; return; }
-    f.apiKey.value = ''; $('settings').close(); demo = false; data = null; market.stop(); setMode(true, true); load();
+    f.apiKey.value = ''; demo = false; data = null; market.stop(); setMode(true, true); market.empty(); f.apiKey.placeholder = j.unity.hasKey ? 'Kayıtlı. Değiştirmek için yazın.' : '';
+    changed = true; await check();
   } catch { $('s-error').textContent = 'Kaydedilemedi. Panel sunucusu çalışıyor mu?'; } finally { btn.disabled = false; }
 });
+let changed = false;
+async function check() {
+  const row = (id, name, s) => { $(id).className = `chk ${s.state}`; $(id).textContent = `${{ ok: '✓', error: '✕', off: '–', wait: '…' }[s.state]} ${name}: ${s.message}`; };
+  const both = s => { row('chk-apple', 'App Store Connect', s.apple); row('chk-unity', 'Unity Ads', s.unity); };
+  const wait = { state: 'wait', message: 'Kaydedildi, sınanıyor…' }; $('s-check').hidden = false; both({ apple: wait, unity: wait });
+  try { const r = await fetch('/api/check', { method: 'POST' }), j = await r.json(); if (!r.ok) throw 0; both(j); if ([j.apple, j.unity].some(s => s.state === 'ok')) $('s-cancel').textContent = 'Çarşıyı aç'; }
+  catch { const e = { state: 'error', message: 'Kaydedildi ama sınanamadı.' }; both({ apple: e, unity: e }); }
+}
+// Yeni hesapla veriler, pencere kapanınca yüklenir.
+$('settings').addEventListener('close', () => { if (changed) { changed = false; load(); } });
 $('s-cancel').onclick = () => $('settings').close(); $('open-settings').onclick = $('setup-open').onclick = openSettings;
 $('setup-demo').onclick = () => { demo = true; load(); };
 setMode(true, true);

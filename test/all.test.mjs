@@ -7,6 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { makeToken, classify, parseSales } from '../lib/apple.mjs';
 import { parseUnity } from '../lib/unity.mjs';
+import { checkAccounts } from '../lib/check.mjs';
+import { findNews } from '../public/news.js';
 import { merge, buildData, normName } from '../lib/data.mjs';
 
 const H = ['Provider','SKU','Title','Product Type Identifier','Units','Developer Proceeds','Country Code','Currency of Proceeds','Apple Identifier','Parent Identifier'];
@@ -60,7 +62,7 @@ function world(over = {}) {
     return new Response(zlib.gzipSync(SAMPLE));
   };
   const cfg = { apple: { p8Path: p8, keyId: 'K', issuerId: 'I', vendor: '12345678' }, unity: { orgId: '9', apiKey: 'GIZLI' } };
-  return { calls, go: () => buildData(cfg, 7, { fetchFn, now: NOW, home }) };
+  return { calls, check: () => checkAccounts(cfg, { fetchFn, now: NOW, home }), go: () => buildData(cfg, 7, { fetchFn, now: NOW, home }) };
 }
 test('uçtan uca: hazır olmayan gün atlanır, anahtar URL’ye sızmaz, önbellek çalışır', async () => {
   const w = world(); const d = await w.go();
@@ -79,4 +81,22 @@ test('Apple 403 ise Unity yine gelir ve yalnızca bir rapor istenir', async () =
 test('Unity hatası Apple verisini düşürmez', async () => {
   const d = await world({ unity: () => new Response('', { status: 401 }) }).go();
   assert.equal(d.status.unity.state, 'error'); assert.ok(d.rows.length);
+});
+
+test('bağlantı kontrolü: başarı, hazır olmayan rapor ve önbelleği atlama', async () => {
+  const w = world(); const a = await w.check();
+  assert.equal(a.apple.state, 'ok'); assert.match(a.apple.message, /1 uygulama.*henüz yayınlanmamış/); assert.match(a.unity.message, /1 oyunun/);
+  const n = w.calls.length; await w.check(); assert.ok(w.calls.slice(n).some(c => c.url.includes('salesReports')));
+});
+test('bağlantı kontrolü: hatalar ayrı ayrı ve anahtarsız bildirilir', async () => {
+  const r = await world({ sales: () => Response.json({ errors: [] }, { status: 403 }), unity: () => new Response('a,b\n1,2\n') }).check();
+  assert.match(r.apple.message, /403/); assert.match(r.unity.message, /tanınmadı: a, b/); assert.ok(!JSON.stringify(r).includes('GIZLI'));
+});
+test('haberler: artış, yeni ülke, kazançsız uygulama; küçük oynamalar ve hatalı kaynak elenir', () => {
+  const r = (d, app, c, dl, sales = 0) => ({ d, app, c, dl, sales, ads: 0 });
+  const base = { from: '2026-01-08', prevFrom: '2026-01-01', status: { apple: { state: 'ok' }, unity: { state: 'ok' } } };
+  const rows = [r('2026-01-02', 'a', 'TR', 40, 10), r('2026-01-09', 'a', 'TR', 80, 10.5), r('2026-01-09', 'a', 'JP', 6), r('2026-01-09', 'b', 'TR', 50), r('2026-01-02', 'k', 'TR', 2), r('2026-01-09', 'k', 'TR', 9, 1)];
+  assert.deepEqual(findNews({ ...base, rows }).map(n => [n.type, n.app ?? n.country ?? n.day]), [['downloads', 'a'], ['country', 'JP'], ['best', '2026-01-09'], ['free', 'b']]);
+  assert.deepEqual(findNews({ ...base, rows, status: { apple: { state: 'ok' }, unity: { state: 'error' } } }).map(n => n.type), ['downloads', 'country']);
+  assert.deepEqual(findNews({ ...base, rows: [] }), []);
 });

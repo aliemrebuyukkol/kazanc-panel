@@ -3,13 +3,14 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HOME, readJson, writeJson } from './lib/util.mjs';
+import { checkAccounts } from './lib/check.mjs';
 import { buildData, demoData } from './lib/data.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const PORT = Number(process.env.PORT) || 4780;
 const DEMO = process.argv.includes('--demo');
 const CONFIG = path.join(HOME, 'config.json');
-const FILES = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/scene.js': ['scene.js', 'text/javascript'], '/market.js': ['market.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
+const FILES = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/scene.js': ['scene.js', 'text/javascript'], '/market.js': ['market.js', 'text/javascript'], '/news.js': ['news.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
 const HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
 const inflight = new Map();
 
@@ -62,6 +63,10 @@ const server = http.createServer(async (req, res) => {
       if (v.error) return send(400, { error: v.error });
       await writeJson(CONFIG, v.cfg); inflight.clear();
       return send(200, publicSettings(v.cfg));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/check') {
+      if (req.headers.origin !== `http://${req.headers.host}`) return send(403, { error: 'Yasak' });
+      return send(200, await checkAccounts(await readJson(CONFIG, {})));
     }
     if (req.method === 'GET' && url.pathname === '/api/data') {
       const n = [7, 30, 90, 365].includes(+url.searchParams.get('days')) ? +url.searchParams.get('days') : 30;

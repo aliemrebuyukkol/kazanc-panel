@@ -40,6 +40,21 @@ export const GUIDE = {
     steps: ['“Monetization” menüsünde “Settings” › “API management” sayfasını açın.', '“Monetization Stats API Access” bölümündeki anahtarı kopyalayın. Anahtar yoksa “Create Api Key”e basın.'],
     notes: ['“Service accounts” altındaki anahtar farklıdır, burada çalışmaz.', 'Anahtar yalnızca bu Mac’te saklanır.'],
   },
+  clientId: {
+    site: 'Google Cloud', url: 'https://console.cloud.google.com/auth/clients', path: ['Google Cloud', 'Google Auth Platform', 'Clients', 'Create client', 'Client ID'],
+    links: [['AdMob API', 'https://console.cloud.google.com/apis/library/admob.googleapis.com'], ['Audience', 'https://console.cloud.google.com/auth/audience']],
+    sketch: { url: 'console.cloud.google.com/auth/clients', tabs: ['Google Auth Platform'], on: 'Google Auth Platform', side: ['Branding', 'Audience', 'Clients'], sideOn: 'Clients', rows: [{ t: 'Application type', v: 'Desktop app' }, { t: 'Client ID', v: '1234-abc.apps.googleusercontent.com', mark: true }, { t: 'Client secret', v: 'GOCSPX-…' }] },
+    steps: ['AdMob hesabınızın Google hesabıyla girin. Üstteki menüden bir proje oluşturun veya seçin.', '“AdMob API” sayfasında “Enable”a basın.',
+      '“Google Auth Platform”da “Get started” çıkarsa uygulama adını ve e-postanızı yazın, “Audience” için “External” seçin.', '“Audience” sayfasında “Publish app”e basın. “Testing” durumunda kalırsa Google izni 7 günde bir sona erer.',
+      '“Clients” › “Create client”te “Application type” olarak “Desktop app” seçip “Create”e basın.', 'Açılan penceredeki “Client ID”yi kopyalayın. Aynı pencerede “Client secret” da vardır.'],
+    notes: ['“Google ile bağlan” dediğinizde “Google hasn’t verified this app” uyarısı çıkabilir. Kendi oluşturduğunuz uygulama olduğu için “Advanced” bölümünden devam edebilirsiniz.'],
+  },
+  clientSecret: {
+    site: 'Google Cloud', url: 'https://console.cloud.google.com/auth/clients', path: ['Google Cloud', 'Google Auth Platform', 'Clients', 'Client secret'],
+    sketch: { url: 'console.cloud.google.com/auth/clients', tabs: ['Google Auth Platform'], on: 'Google Auth Platform', side: ['Branding', 'Audience', 'Clients'], sideOn: 'Clients', rows: [{ t: 'Client ID', v: '1234-abc.apps.googleusercontent.com' }, { t: 'Client secret', v: 'GOCSPX-…', mark: true }] },
+    steps: ['Client ID ile aynı pencerede görünür; oradan kopyalayın.', 'Pencereyi kapattıysanız “Clients” listesinde istemcinizi açıp yeni bir “Client secret” ekleyin.'],
+    notes: ['Bu bilgi yalnızca bu Mac’te saklanır.'],
+  },
 };
 
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
@@ -59,6 +74,7 @@ export function buildGuides(form) {
     const steps = el('ol'); for (const s of g.steps) steps.append(el('li', '', tx(s)));
     const link = el('a', 'go', tx('{x} sayfasını aç ↗', { x: g.site })); link.href = g.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
     d.append(path, sketch(g.sketch), steps); for (const n of g.notes ?? []) d.append(el('p', 'note', tx(n)));
+    for (const [t, u] of g.links ?? []) { const a = el('a', 'go', `${t} ↗`); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; d.append(a, ' '); }
     d.append(link, el('small', '', tx('Çizim temsilidir; sitenin görünümü değişmiş olabilir.'))); label.after(d);
     d.addEventListener('toggle', () => { if (d.open) for (const o of form.querySelectorAll('.guide')) if (o !== d) o.open = false; });
   }
@@ -72,10 +88,12 @@ export function hint(name, v, all) {
   if (name === 'p8Path') { const p = cleanPath(v); return /(^|\/)SubscriptionKey_/.test(p) ? tx('Bu, uygulama içi satın alma anahtarı. Adı AuthKey_ ile başlayan dosya gerekiyor.') : /(^|\/)ApiKey_/.test(p) ? tx('Bu dosya “Individual” anahtara benziyor; o tür satış raporlarını okuyamaz. “Team Keys” altından alınan AuthKey_… dosyası gerekiyor.') : !/\.p8$/.test(p) ? tx('Dosya yolu .p8 ile bitmeli.') : !/^(~\/|\/[^/]+\/)/.test(p) ? tx('Yalnızca dosya adı yetmez; yolun tamamını yapıştırın.') : ''; }
   if (name === 'keyId') { const k = keyIdFrom(all.p8Path || ''); return k && k !== v ? tx('Dosya adındaki Key ID farklı: {k}', { k }) : !/^[A-Z0-9]{10}$/.test(v) ? tx('Key ID genellikle büyük harf ve rakamlardan oluşan 10 karakterdir.') : ''; }
   if (name === 'issuerId') return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v) ? '' : tx('Issuer ID tirelerle ayrılmış 36 karakter olmalı.');
+  if (name === 'clientId') return /\.apps\.googleusercontent\.com$/.test(v) ? '' : tx('Google Client ID “.apps.googleusercontent.com” ile bitmeli.');
   if (name === 'vendor') return /^\d{5,12}$/.test(v) ? '' : tx('Vendor numarası yalnızca rakamlardan oluşur.');
   return '';
 }
 export function guideFor(source, msg) {
+  if (source === "admob") return /Client|API açık değil/.test(msg) ? 'clientId' : null;
   if (source === 'unity') return /404|core ID/.test(msg) ? 'orgId' : /40[013]/.test(msg) ? 'apiKey' : null;
   return /403|\.p8\) okunamadı|geçerli bir \.p8/.test(msg) ? 'p8Path' : /401/.test(msg) ? 'keyId' : /\(400\)|vendor/i.test(msg) ? 'vendor' : null;
 }

@@ -55,7 +55,7 @@ function story() {
   const say = (t, b) => p.append(b ? el('b', '', t) : t);
   if (arriving) return say(tx('Vapur yanaşıyor, müşteriler geliyor…'));
   if (pending.size) { if (dl) { say(tx('{n} indirme', { n: nf.format(dl) }), true); say(tx(' geldi: {list}.', { list: cs.map(o => `${country(o.key)} ${nf.format(o.dl)}`).join(', ') }) + ' '); } return say(tx('Dükkânların üstündeki paraları toplayın.')); }
-  const st = getData().status, live = [st.apple, st.unity].filter(x => x.state === 'ok').length;
+  const st = getData().status, live = Object.values(st).filter(x => x.state === 'ok').length;
   if (!live) return say(tx('Veriler alınamadı; çarşı şimdilik boş.'));
   if (!due && live < 2 && !dl) return say(tx('Veri alınan hesapta bu gün için kayıt yok.'));
   if (!due) return say(dl ? tx('{n} indirme geldi, kazanç olmadı.', { n: nf.format(dl) }) : tx('Bu gün sakin geçti: indirme ve kazanç yok.'));
@@ -117,9 +117,9 @@ export const market = {
   },
   empty() { shops = []; scope = null; pending = new Map(); layout(); },
   // Son ziyaretten beri biriken günler tek seferde toplanır.
-  open() { stop(); const d = getData(), seen = d.demo ? null : store.get('seen'); if (seen && seen < d.to) { const a = addDays(seen, 1); return begin(a < d.from ? d.from : a, d.to); }
-    // İlk açılışta boş bir gün yerine hareket olan son gün gösterilir.
+  open() { stop(); const d = getData(), seen = d.demo || d.to < d.bounds.max ? null : store.get('seen'); if (seen && seen < d.to) { const a = addDays(seen, 1); return begin(a < d.from ? d.from : a, d.to); }
+    // İlk açılışta ve geçmiş dönemlerde boş bir gün yerine hareket olan son gün gösterilir.
     const active = seen ? d.to : d.rows.filter(r => r.d >= d.from && (r.dl > 0 || tot(r) >= .005)).reduce((m, r) => r.d > m ? r.d : m, ''); begin(active || d.to, active || d.to); },
-  select(day) { const d = getData(); stop(); begin(day > d.to ? d.to : day, day > d.to ? d.to : day); $('street').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' }); },
+  select(a, b = a) { stop(); begin(a, b); $('street').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' }); },
   sync() { if (scope) { layout(); hud(); story(); } },
 };

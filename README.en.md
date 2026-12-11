@@ -2,7 +2,7 @@
 
 [Türkçe](README.md) · **English**
 
-A panel that shows your App Store and Unity Ads earnings on one screen and runs only on your own Mac. Each app is a shop in a bazaar, each download a customer arriving by ferry, and each day's earnings a coin to collect.
+A panel that shows your App Store, Unity Ads and AdMob earnings on one screen and runs only on your own Mac. Each app is a shop in a bazaar, each download a customer arriving by ferry, and each day's earnings a coin to collect.
 
 ![Customers arrive by ferry and coins above the shops are collected](docs/carsi.gif)
 
@@ -23,8 +23,18 @@ A panel that shows your App Store and Unity Ads earnings on one screen and runs 
 ### One app in detail
 ![App details](docs/dukkan-en.png)
 
+### Choosing dates
+Ready-made periods, any range from the calendar, arrows to step between periods, and comparisons. Apple keeps daily reports for about a year.
+
+![Calendar](docs/tarih-en.png)
+
 ### Countries, ledger and badges
 ![Countries, shop ledger and badges](docs/defter-en.png)
+
+### Settings
+Each account has its own section and connection status. Connect, test or remove them separately.
+
+![Settings](docs/ayarlar-en.png)
 
 ### Where do I find this?
 Every box in Settings explains where to find its value, with the menu path, a sketch and steps.
@@ -46,11 +56,26 @@ You need Node 20 or later and nothing else.
 |---|---|
 | App Store Connect | Team key (`.p8`), Key ID, Issuer ID, vendor number |
 | Unity Ads | Organization Core ID, Monetization Stats API key |
+| AdMob | A Client ID and Client Secret from Google Cloud, then Google's permission |
+
+Connect only the accounts you use. AdMob access is read-only.
+
+## Mac app
+
+<img src="docs/menu-en.png" width="320" alt="Summary from the menu bar">
+
+Your earnings show in the menu bar; click for a summary. It keeps running after you close the window.
+
+```bash
+./mac/build.sh
+```
+
+Builds the app and installs it in `/Applications`. Requires Xcode and Node. Right-click the icon for options.
 
 ## Privacy
 
-Settings and reports stay in `~/.kazanc-panel` on your Mac. The panel connects only to Apple, Unity and an exchange-rate service, which receives no account details. `.p8` keys are kept out of the repository.
+Settings and reports stay in `~/.kazanc-panel` on your Mac. The panel connects only to Apple, Unity, Google (if AdMob is connected) and an exchange-rate service, which receives no account details. `.p8` keys are kept out of the repository.
 
 ## Good to know
 
-App Store earnings are estimates after Apple's commission and can differ from your payment report. Unity revenue is assumed to be in USD. Collecting coins is just a game and never changes the numbers.
+App Store earnings are estimates after Apple's commission and can differ from your payment report. Unity revenue is assumed to be in USD. AdMob amounts are the AdMob Network's estimates and exclude other networks in mediation. Collecting coins is just a game and never changes the numbers.

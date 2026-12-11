@@ -1,5 +1,5 @@
 // Gerçek veriden kilometre taşları. rows: son bir yıl.
-const rev = r => r.sales + r.ads;
+const rev = r => r.sales + r.ads + r.admob;
 const day = 864e5;
 export function findBadges(d) {
   const rows = d.rows.filter(r => r.d >= d.from), dlRows = rows.filter(r => r.dl > 0);

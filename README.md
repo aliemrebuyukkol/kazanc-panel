@@ -2,7 +2,7 @@
 
 **Türkçe** · [English](README.en.md)
 
-App Store ve Unity Ads kazancınızı tek ekranda gösteren, yalnızca kendi Mac'inizde çalışan panel. Her uygulamanız çarşıda bir dükkân, her indirme vapurla gelen bir müşteri, her kazanç toplanacak bir para olur.
+App Store, Unity Ads ve AdMob kazancınızı tek ekranda gösteren, yalnızca kendi Mac'inizde çalışan panel. Her uygulamanız çarşıda bir dükkân, her indirme vapurla gelen bir müşteri, her kazanç toplanacak bir para olur.
 
 ![Vapurla müşteriler geliyor, dükkânların üstündeki paralar toplanıyor](docs/carsi.gif)
 
@@ -25,10 +25,20 @@ Tabelaya basınca o uygulamanın kazancı, sattığı ürünler ve ülkeleri aç
 
 ![Uygulama ayrıntısı](docs/dukkan-tr.png)
 
+### Tarih seçimi
+Hazır dönemler, takvimden aralık seçme, oklarla dönem değiştirme ve karşılaştırma. Apple günlük raporları yaklaşık bir yıl geriye gider.
+
+![Takvim](docs/tarih-tr.png)
+
 ### Ülkeler, defter ve rozetler
 İndirmelerin ve paranın geldiği ülkeler, uygulama karşılaştırması, CSV indirme ve son bir yılın rozetleri.
 
 ![Ülkeler, dükkân defteri ve rozetler](docs/defter-tr.png)
+
+### Ayarlar
+Her hesabın kendi bölümü ve bağlantı durumu vardır. Hesapları ayrı ayrı bağlayabilir, sınayabilir veya kaldırabilirsiniz.
+
+![Ayarlar](docs/ayarlar-tr.png)
 
 ### Hangi bilgi nerede?
 Ayarlardaki her kutunun altında menü yolu, çizim ve adımlarla **Bunu nereden bulurum?** vardır.
@@ -52,17 +62,33 @@ Node 20 veya üstü yeterlidir; başka bir şey kurulmaz.
 |---|---|
 | App Store Connect | Team anahtarı (`.p8`), Key ID, Issuer ID, Vendor numarası |
 | Unity Ads | Organization Core ID, Monetization Stats API anahtarı |
+| AdMob | Google Cloud'da oluşturulan Client ID ve Client Secret, ardından Google izni |
+
+Yalnızca kullandığınız hesapları bağlamanız yeterlidir. AdMob için istenen izin salt okumadır.
+
+## Mac uygulaması
+
+<img src="docs/menu-tr.png" width="320" alt="Menü çubuğundan açılan özet">
+
+Kazancınız menü çubuğunda görünür; tıklayınca özet açılır. Pencereyi kapatsanız da çalışmaya devam eder.
+
+```bash
+./mac/build.sh
+```
+
+Uygulamayı derleyip `/Applications` klasörüne kurar. Xcode ve Node gerekir. Simgeye sağ tıklayarak gösterilecek dönemi, bildirimi ve Mac açılınca başlamasını ayarlayabilirsiniz. Kodu değiştirince yeniden çalıştırın.
 
 ## Gizlilik
 
 - Ayarlar ve raporlar yalnızca `~/.kazanc-panel` klasöründe durur; ayar dosyasını yalnızca siz okuyabilirsiniz.
-- Panel yalnızca Apple, Unity ve döviz kuru hizmetine bağlanır; kur isteğinde hesap bilgisi gönderilmez.
+- Panel yalnızca Apple, Unity, Google (AdMob bağlıysa) ve döviz kuru hizmetine bağlanır; kur isteğinde hesap bilgisi gönderilmez.
 - `.p8` anahtarları `.gitignore` ile depo dışında tutulur.
 
 ## Bilmeniz gerekenler
 
 - App Store kazancı, Apple komisyonu düşülmüş tahmini tutardır; ödeme raporundan farklı olabilir.
-- Apple günleri Pasifik saatine, Unity günleri UTC'ye göredir. Unity gelirinin USD olduğu varsayılır.
+- Apple günleri Pasifik saatine, Unity günleri UTC'ye, AdMob günleri AdMob hesabınızın saat dilimine göredir. Unity gelirinin USD olduğu varsayılır.
+- AdMob tutarı, AdMob ağının tahminidir; aracılıkla (mediation) gelen diğer ağların geliri dahil değildir.
 - Para toplamak yalnızca oyundur, rakamları değiştirmez.
 - İnternet yoksa kayıtlı son veriler uyarıyla gösterilir.
 

@@ -13,26 +13,27 @@
 <header>
   <h1>Kazanç Paneli</h1>
   <div class="filters" id="filters" hidden>
-    <label><span class="sr">Dönem</span><select id="f-days"><option value="7">Son 7 gün</option><option value="30" selected>Son 30 gün</option><option value="90">Son 90 gün</option><option value="365">Son 1 yıl</option></select></label>
+    <div class="range" role="group" aria-label="Dönem"><button id="r-prev" type="button" aria-label="Önceki dönem">◀</button><button id="r-open" type="button" aria-haspopup="dialog"><span id="r-name"></span></button><button id="r-next" type="button" aria-label="Sonraki dönem">▶</button></div>
     <label><span class="sr">Uygulama</span><select id="f-app"></select></label>
     <label><span class="sr">Para birimi</span><select id="f-cur"><option>USD</option><option>TRY</option><option>EUR</option></select></label>
     <button id="refresh" type="button">Yenile</button>
   </div>
-  <div class="tools"><select id="f-lang" aria-label="Dil / Language"><option value="tr">Türkçe</option><option value="en">English</option></select><button id="sound" type="button" aria-pressed="true">Ses açık</button><button id="open-settings" type="button">Ayarlar</button></div>
+  <div class="tools"><button id="open-settings" type="button">Ayarlar</button></div>
 </header>
 <div id="notices" aria-live="polite"></div>
 <div id="dash">
   <section class="hud" id="hud" hidden aria-label="Dönem özeti">
-    <div class="hero"><h2>Kasa <span id="period"></span></h2><p class="num" id="k-total"></p><p class="delta" id="d-total"></p></div>
+    <div class="hero"><h2>Kasa <span id="period"></span></h2><p class="num" id="k-total"></p><p class="delta" id="d-total"></p><p class="delta" id="cmp"></p></div>
     <div><h2><i class="s1"></i>App Store</h2><p class="num" id="k-sales"></p><p class="delta" id="d-sales"></p></div>
     <div><h2><i class="s2"></i>Unity Ads</h2><p class="num" id="k-ads"></p><p class="delta" id="d-ads"></p></div>
+    <div><h2><i class="s4"></i>AdMob</h2><p class="num" id="k-admob"></p><p class="delta" id="d-admob"></p></div>
     <div><h2><i class="s3"></i>İndirme</h2><p class="num" id="k-dl"></p><p class="delta" id="d-dl"></p></div>
   </section>
   <section class="market" aria-label="Çarşı">
     <div class="street" id="street"><div class="world" id="world"><canvas id="cv" aria-hidden="true"></canvas><div id="shops"></div></div></div>
     <div id="setup" hidden>
       <h2>Çarşınız açılışa hazır</h2>
-      <p>App Store Connect ve Unity Ads hesaplarınızı bağlayın. Her uygulamanız bir dükkân, her indirme bir müşteri olsun. Anahtarlar bu Mac’te saklanır.</p>
+      <p>App Store Connect, Unity Ads ve AdMob hesaplarınızı bağlayın. Her uygulamanız bir dükkân, her indirme bir müşteri olsun. Anahtarlar bu Mac’te saklanır.</p>
       <p class="actions"><button id="setup-open" class="primary" type="button">Hesapları bağla</button><button id="setup-demo" type="button">Örnek çarşıyı gez</button></p>
     </div>
     <div class="deck" id="deck" hidden>
@@ -45,7 +46,7 @@
   </section>
   <main id="book" hidden>
     <section class="card wide" id="news" hidden><div class="head"><h2>Çarşı haberleri</h2></div><ul id="news-list"></ul></section>
-    <section class="card"><div class="head"><h2 id="t-money">Günlük kazanç</h2><ul class="legend"><li><i class="s1"></i>App Store</li><li><i class="s2"></i>Unity Ads</li></ul></div><div class="chart" id="c-money"></div><details><summary>Tablo olarak göster</summary><div class="scroll" id="tb-money"></div></details></section>
+    <section class="card"><div class="head"><h2 id="t-money">Günlük kazanç</h2><ul class="legend" id="legend"></ul><select id="f-unit" aria-label="Grafik aralığı"><option value="auto">Otomatik</option><option value="day">Günlük</option><option value="week">Haftalık</option><option value="month">Aylık</option></select></div><div class="chart" id="c-money"></div><details><summary>Tablo olarak göster</summary><div class="scroll" id="tb-money"></div></details></section>
     <section class="card"><div class="head"><h2 id="t-dl">Günlük indirme</h2></div><div class="chart" id="c-dl"></div><details><summary>Tablo olarak göster</summary><div class="scroll" id="tb-dl"></div></details></section>
     <section class="card"><div class="head"><h2>Müşteriler nereden geldi?</h2><span>İndirme</span></div><div id="b-dl"></div><details><summary>Tüm ülkeler</summary><div class="scroll" id="tb-cdl"></div></details></section>
     <section class="card"><div class="head"><h2>Para nereden geldi?</h2><span>Kazanç</span></div><div id="b-money"></div><details><summary>Tüm ülkeler</summary><div class="scroll" id="tb-cmoney"></div></details></section>
@@ -61,25 +62,52 @@
   <h3>Satılan ürünler</h3><div class="scroll" id="shop-products"></div>
   <h3>Ülkeler</h3><div class="scroll" id="shop-countries"></div>
   <p class="actions"><button id="shop-filter" class="primary" type="button"></button><button id="shop-close" type="button">Kapat</button></p></dialog>
+<dialog id="range" aria-labelledby="rg-title"><h2 id="rg-title" class="sr">Tarih seç</h2><div class="rg">
+  <div id="rg-presets" role="group" aria-label="Hazır dönemler"></div>
+  <div class="rg-main">
+    <div class="rg-in"><label>Başlangıç<input id="rg-from" type="date"></label><label>Bitiş<input id="rg-to" type="date"></label></div>
+    <div class="cal-nav"><button id="cal-prev" type="button" aria-label="Önceki ay">◀</button><button id="cal-next" type="button" aria-label="Sonraki ay">▶</button></div>
+    <div id="cals"></div>
+    <label class="cmp">Karşılaştır<select id="rg-cmp"><option value="prev">Önceki eşit dönem</option><option value="month">Geçen ayın aynı günleri</option><option value="none">Karşılaştırma yok</option></select></label>
+    <p id="rg-sum" aria-live="polite"></p><p id="rg-error" role="alert"></p>
+    <p class="actions"><button id="rg-apply" class="primary" type="button">Uygula</button><button id="rg-cancel" type="button">Vazgeç</button></p>
+  </div></div></dialog>
 <dialog id="goal-dlg" aria-labelledby="g-title"><form id="g-form" method="dialog"><h2 id="g-title">Günlük hedef</h2><label>Günde kazanmak istediğiniz tutar: <span id="g-cur"></span><input name="v" inputmode="decimal" autocomplete="off"></label><p id="g-error" role="alert"></p><p class="actions"><button class="primary" type="submit">Hedefi kaydet</button><button type="button" id="g-clear">Hedefi kaldır</button><button type="button" id="g-cancel">Vazgeç</button></p></form></dialog>
 <dialog id="settings" aria-labelledby="s-title">
   <form id="s-form" method="dialog">
-    <h2 id="s-title">Hesap ayarları</h2>
-    <p class="lead">İki hesap birbirinden bağımsızdır; yalnızca birini de bağlayabilirsiniz. Bir bilgiyi bulamazsanız altındaki “Bunu nereden bulurum?”a basın.</p>
-    <fieldset><legend>App Store Connect <span class="count" id="n-apple"></span></legend>
-      <label>Anahtar dosyasının yolu (.p8)<input name="p8Path" placeholder="~/.private_keys/AuthKey_XXXX.p8" autocomplete="off" spellcheck="false"></label>
-      <label>Key ID<input name="keyId" autocomplete="off" spellcheck="false"></label>
-      <label>Issuer ID<input name="issuerId" autocomplete="off" spellcheck="false"></label>
-      <label>Vendor numarası<input name="vendor" inputmode="numeric" autocomplete="off"></label>
-    </fieldset>
-    <fieldset><legend>Unity Ads <span class="count" id="n-unity"></span></legend>
-      <label>Organization core ID<input name="orgId" autocomplete="off" spellcheck="false"></label>
-      <label>Monetization Stats API anahtarı<input name="apiKey" type="password" autocomplete="new-password"></label>
-    </fieldset>
-    <fieldset id="s-map" hidden><legend>Unity oyunu hangi uygulama?</legend><div id="s-map-rows"></div></fieldset>
-    <p id="s-error" role="alert"></p>
-    <div id="s-check" aria-live="polite" hidden><p id="chk-apple"></p><p id="chk-unity"></p></div>
-    <p class="actions"><button class="primary" type="submit">Kaydet ve sına</button><button type="button" id="s-cancel">Kapat</button></p>
+    <div class="set-head"><h2 id="s-title">Ayarlar</h2><button type="button" id="s-close">Kapat</button></div>
+    <div class="set">
+      <div class="set-nav" role="tablist" aria-label="Ayar bölümleri">
+        <button type="button" role="tab" id="tab-apple" data-tab="apple" aria-controls="p-apple"><b>App Store Connect</b><span id="n-apple"></span></button>
+        <button type="button" role="tab" id="tab-unity" data-tab="unity" aria-controls="p-unity"><b>Unity Ads</b><span id="n-unity"></span></button>
+        <button type="button" role="tab" id="tab-admob" data-tab="admob" aria-controls="p-admob"><b>AdMob</b><span id="n-admob"></span></button>
+        <button type="button" role="tab" id="tab-map" data-tab="map" aria-controls="p-map"><b>Eşleştirme</b><span class="dot">Oyun ve uygulama</span></button>
+        <button type="button" role="tab" id="tab-general" data-tab="general" aria-controls="p-general"><b>Genel</b><span class="dot">Dil ve ses</span></button>
+      </div>
+      <div id="set-main">
+        <section id="p-apple" role="tabpanel" aria-labelledby="tab-apple"><h3>App Store Connect</h3><p class="lead">İndirmeler, satışlar ve ülkeler buradan gelir.</p><p id="st-apple" aria-live="polite"></p>
+        <div class="fields" id="ed-apple">
+          <label>Anahtar dosyasının yolu (.p8)<input name="p8Path" placeholder="~/.private_keys/AuthKey_XXXX.p8" autocomplete="off" spellcheck="false"></label>
+          <label>Key ID<input name="keyId" autocomplete="off" spellcheck="false"></label>
+          <label>Issuer ID<input name="issuerId" autocomplete="off" spellcheck="false"></label>
+          <label>Vendor numarası<input name="vendor" inputmode="numeric" autocomplete="off"></label></div></section>
+        <section id="p-unity" role="tabpanel" aria-labelledby="tab-unity"><h3>Unity Ads</h3><p class="lead">Unity reklam geliriniz buradan gelir.</p><p id="st-unity" aria-live="polite"></p>
+        <div class="fields" id="ed-unity">
+          <label>Organization core ID<input name="orgId" autocomplete="off" spellcheck="false"></label>
+          <label>Monetization Stats API anahtarı<input name="apiKey" type="password" autocomplete="new-password"></label></div></section>
+        <section id="p-admob" role="tabpanel" aria-labelledby="tab-admob"><h3>AdMob</h3><p class="lead">Google reklam geliriniz buradan gelir. Google’da bir kez Client ID oluşturup hesabınızla izin verirsiniz; panel yalnızca okuyabilir.</p><p id="st-admob" aria-live="polite"></p><p id="g-wait" class="lead" hidden>Google sayfası tarayıcıda açılmadıysa <a id="g-link" target="_blank" rel="noopener noreferrer">buradan açın</a>.</p>
+        <div class="fields" id="ed-admob">
+          <label>Client ID<input name="clientId" autocomplete="off" spellcheck="false" placeholder="…apps.googleusercontent.com"></label>
+          <label>Client Secret<input name="clientSecret" type="password" autocomplete="new-password"></label></div></section>
+        <section id="p-map" role="tabpanel" aria-labelledby="tab-map"><h3>Eşleştirme</h3><p class="lead">Reklam geliri adına bakılarak doğru uygulamaya yazılır. Yanlış eşleşen varsa buradan düzeltin.</p><div id="s-map-rows" class="fields"></div><p id="s-map-note" aria-live="polite"></p></section>
+        <section id="p-general" role="tabpanel" aria-labelledby="tab-general"><h3>Genel</h3><div class="fields">
+          <label>Dil / Language<select id="f-lang"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
+          <div class="opt"><span>Çarşı sesleri</span><button id="sound" type="button" aria-pressed="true">Ses açık</button></div></div></section>
+        <p id="s-ask" hidden>Bu hesabın kayıtlı bilgileri silinsin mi? Verileri panelde görünmez olur.</p>
+        <p id="s-error" role="alert"></p>
+        <p class="actions" id="s-actions"></p>
+      </div>
+    </div>
   </form>
 </dialog>
 </body>

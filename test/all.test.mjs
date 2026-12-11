@@ -1,3 +1,7 @@
+import { authRequest, finishAuth, loadAdmob, parseAdmob } from '../lib/admob.mjs';
+import { applySettings, publicSettings } from '../lib/settings.mjs';
+import { summarize } from '../lib/summary.mjs';
+import { PRESETS, resolveRange, compareRange, shiftRange, buckets, isDay, presetReady } from '../public/range.js';
 import EN from '../public/en.js';
 import { translate, parseAmount } from '../public/i18n.js';
 import test from 'node:test';
@@ -67,7 +71,7 @@ function world(over = {}) {
     return new Response(zlib.gzipSync(SAMPLE));
   };
   const cfg = { apple: { p8Path: p8, keyId: 'K', issuerId: 'I', vendor: '12345678' }, unity: { orgId: '9', apiKey: 'GIZLI' } };
-  return { home, cfg, calls, check: () => checkAccounts(cfg, { fetchFn, now: NOW, home }), go: () => buildData(cfg, 7, { fetchFn, now: NOW, home }) };
+  return { home, cfg, calls, fetchFn, check: () => checkAccounts(cfg, { fetchFn, now: NOW, home }), go: () => buildData(cfg, 7, { fetchFn, now: NOW, home }) };
 }
 test('uçtan uca: hazır olmayan gün atlanır, anahtar URL’ye sızmaz, önbellek çalışır', async () => {
   const w = world(); const d = await w.go();
@@ -98,7 +102,7 @@ test('bağlantı kontrolü: hatalar ayrı ayrı ve anahtarsız bildirilir', asyn
   assert.match(r.apple.message, /403/); assert.match(r.unity.message, /tanınmadı: a, b/); assert.ok(!JSON.stringify(r).includes('GIZLI'));
 });
 test('haberler: artış, yeni ülke, kazançsız uygulama; küçük oynamalar ve hatalı kaynak elenir', () => {
-  const r = (d, app, c, dl, sales = 0) => ({ d, app, c, dl, sales, ads: 0 });
+  const r = (d, app, c, dl, sales = 0) => ({ d, app, c, dl, sales, ads: 0, admob: 0 });
   const base = { from: '2026-01-08', prevFrom: '2026-01-01', status: { apple: { state: 'ok' }, unity: { state: 'ok' } } };
   const rows = [r('2026-01-02', 'a', 'TR', 40, 10), r('2026-01-09', 'a', 'TR', 80, 10.5), r('2026-01-09', 'a', 'JP', 6), r('2026-01-09', 'b', 'TR', 50), r('2026-01-02', 'k', 'TR', 2), r('2026-01-09', 'k', 'TR', 9, 1)];
   assert.deepEqual(findNews({ ...base, rows }).map(n => [n.type, n.app ?? n.country ?? n.day]), [['downloads', 'a'], ['country', 'JP'], ['best', '2026-01-09'], ['free', 'b']]);
@@ -110,7 +114,7 @@ test('rehber: formdaki her bilgi için yol, adım ve yalnızca resmî site bağl
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   const names = [...html.split('id="s-form"')[1].matchAll(/<input name="(\w+)"/g)].map(m => m[1]);
   assert.deepEqual(names, Object.keys(GUIDE));
-  for (const g of Object.values(GUIDE)) { assert.ok(g.path.length > 1 && g.steps.length > 1 && g.sketch.rows.some(r => r.mark)); assert.match(g.url, /^https:\/\/(appstoreconnect\.apple\.com|cloud\.unity\.com)\//); }
+  for (const g of Object.values(GUIDE)) { assert.ok(g.path.length > 1 && g.steps.length > 1 && g.sketch.rows.some(r => r.mark)); assert.match(g.url, /^https:\/\/(appstoreconnect\.apple\.com|cloud\.unity\.com|console\.cloud\.google\.com)\//); }
 });
 test('rehber: yol temizlenir, Key ID dosya adından çıkar, yanlış bilgi uyarılır', () => {
   assert.equal(cleanPath(" '/Users/x/My Keys/AuthKey_ABCDE12345.p8' "), '/Users/x/My Keys/AuthKey_ABCDE12345.p8'); assert.equal(cleanPath('/a\\ b.p8'), '/a b.p8');
@@ -145,7 +149,7 @@ test('Unity önbelleği gün ilerleyince eski ayı yeniden istemez', async () =>
   const w = world(); await w.go(); const n = w.calls.filter(c => c.url.includes('unity')).length; assert.equal(n, 2); await w.go(); assert.equal(w.calls.filter(c => c.url.includes('unity')).length, 2);
 });
 test('rozetler ve CSV', () => {
-  const r = (d, c, dl, ads = 0) => ({ d, app: 'a', c, dl, re: 0, up: 0, iap: 0, sales: 0, ads, views: 0 });
+  const r = (d, c, dl, ads = 0) => ({ d, app: 'a', c, dl, re: 0, up: 0, iap: 0, sales: 0, ads, admob: 0, views: 0 });
   const b = Object.fromEntries(findBadges({ from: '2026-01-01', rows: [r('2026-01-01', 'TR', 5, 1.5), r('2026-01-02', 'US', 5), r('2026-01-04', 'US', 1), r('2025-12-31', 'DE', 999)] }).map(x => [x.id, x]));
   assert.equal(b.downloads.value, 11); assert.equal(b.downloads.next, 50); assert.equal(b.streak.value, 2); assert.equal(b.countries.value, 2); assert.equal(b.revenue.level, 2);
   assert.ok(findBadges({ from: '2026-01-01', rows: [] }).every(x => x.level === 0));
@@ -156,16 +160,16 @@ test('rozetler ve CSV', () => {
 test('İngilizce: arayüzdeki ve sunucudaki her metnin çevirisi var', () => {
   const read = f => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), want = new Set();
   const shape = s => s.replace(/\$?\{[^}]*\}/g, '{}'), have = new Set(Object.keys(EN).map(shape));
-  const html = read('public/index.html').replace(/<(script|head)[\s\S]*?<\/\1>/g, '');
+  const html = (read('public/index.html') + read('public/mini.html')).replace(/<(script|head)[\s\S]*?<\/\1>/g, '');
   for (const m of html.matchAll(/>([^<>]+)</g)) want.add(m[1].trim());
   for (const m of html.matchAll(/aria-label="([^"]+)"/g)) want.add(m[1]);
-  for (const f of ['app', 'market', 'guide']) { const s = read(`public/${f}.js`);
+  for (const f of ['app', 'market', 'guide', 'picker', 'mini', 'settings', 'connected']) { const s = read(`public/${f}.js`);
     for (const m of s.matchAll(/tx\('([^']+)'/g)) want.add(m[1]);
     for (const m of s.matchAll(/'([^'\n]*[çğıöşüÇĞİÖŞÜâ][^'\n]*)'/g)) want.add(m[1]);
     for (const m of s.matchAll(/table\('[^']+', \[([^\]]*)\]/g)) for (const h of m[1].matchAll(/'([^']+)'/g)) want.add(h[1]); }
   for (const g of Object.values(GUIDE)) for (const s of [...g.steps, ...(g.notes ?? [])]) want.add(s);
-  for (const f of ['lib/apple.mjs', 'lib/unity.mjs', 'lib/check.mjs', 'lib/data.mjs', 'server.mjs']) for (const m of read(f).matchAll(/(?:SourceError\(|OfflineError\(|error: |message: |\? |: )(['`])([^'`]*[çğıöşüÇĞİÖŞÜ][^'`]*)\1/g)) if (!/^ |uydurma|Port |Kazanç Paneli:/.test(m[2])) want.add(m[2]);
-  const same = /^(App Store( Connect)?|Unity Ads|USD|TRY|EUR|Key ID|Issuer ID|Organization core ID|Türkçe|English|Dil \/ Language|[◀▶★]|)$/;
+  for (const f of ['lib/apple.mjs', 'lib/unity.mjs', 'lib/admob.mjs', 'lib/settings.mjs', 'lib/check.mjs', 'lib/data.mjs', 'server.mjs']) for (const m of read(f).matchAll(/(?:SourceError\(|OfflineError\(|error: |message: |\? |: )(['`])([^'`]*[çğıöşüÇĞİÖŞÜ][^'`]*)\1/g)) if (!/^ |uydurma|Port |Kazanç Paneli:/.test(m[2])) want.add(m[2]);
+  const same = /^(App Store( Connect)?|Unity Ads|AdMob|Client ID|Client Secret|Google Auth Platform|\.|USD|TRY|EUR|Key ID|Issuer ID|Organization core ID|Türkçe|English|Dil \/ Language|[◀▶★↻⋯]|)$/;
   assert.deepEqual([...want].filter(s => !same.test(s) && !have.has(shape(s))), []);
   for (const [k, v] of Object.entries(EN)) { const p = s => [...new Set([...s.matchAll(/\{(\w+)/g)].map(m => m[1]))].sort(); assert.deepEqual(p(v), p(k), k); }
 });
@@ -174,5 +178,75 @@ test('çeviri: yer tutucu, çoğul, sunucu iletisi ve tutar yazımı', () => {
   assert.equal(translate(EN, 'Unity verisi alınamadı (500).'), 'Couldn’t get Unity data (500).'); assert.equal(translate(EN, 'Bağlandı, 1 uygulama bulundu.'), 'Connected, 1 app found.');
   assert.equal(translate(null, '{n} indirme', { n: '3' }), '3 indirme');
   assert.equal(parseAmount('1.250,5', 'tr'), 1250.5); assert.equal(parseAmount('1,250.5', 'en'), 1250.5); assert.equal(parseAmount('0.5', 'en'), .5);
-  assert.match(toCsv([{ d: '2026-01-01', app: 'a', c: 'TR', dl: 1, re: 0, up: 0, iap: 0, sales: 1.5, ads: 0, views: 0 }], new Map(), 'USD', 1, 'en'), /,1\.5000,/);
+  assert.match(toCsv([{ d: '2026-01-01', app: 'a', c: 'TR', dl: 1, re: 0, up: 0, iap: 0, sales: 1.5, ads: 0, admob: 0, views: 0 }], new Map(), 'USD', 1, 'en'), /,1\.5000,/);
+});
+
+test('tarih: hazır dönemler, sınırlar ve karşılaştırma', () => {
+  const b = { min: '2025-06-15', max: '2026-06-13', today: '2026-06-15' }, r = k => Object.values(resolveRange({ range: k }, b)).join('/');
+  assert.equal(r('1'), '2026-06-13/2026-06-13'); assert.equal(r('7'), '2026-06-07/2026-06-13'); assert.equal(r('month'), '2026-06-01/2026-06-13'); assert.equal(r('lastmonth'), '2026-05-01/2026-05-31'); assert.equal(r('lastweek'), '2026-06-08/2026-06-13'); assert.equal(r('quarter'), '2026-04-01/2026-06-13'); assert.equal(r('year'), '2026-01-01/2026-06-13'); assert.equal(r('365'), '2025-06-15/2026-06-13');
+  assert.equal(presetReady('week', b), false); assert.equal(presetReady('month', b), true); assert.equal(r('week'), '2026-06-13/2026-06-13');
+  assert.deepEqual(resolveRange({ range: 'custom', from: '2026-09-01', to: '2020-01-01' }, b), { from: b.min, to: b.max });
+  assert.ok(Object.keys(PRESETS).every(k => { const x = resolveRange({ range: k }, b); return x.from <= x.to && x.from >= b.min && x.to <= b.max; }));
+  assert.deepEqual(compareRange({ from: '2026-06-07', to: '2026-06-13' }, 'prev', b.min), { from: '2026-05-31', to: '2026-06-06' });
+  assert.deepEqual(compareRange({ from: '2026-06-01', to: '2026-06-13' }, 'month', b.min), { from: '2026-05-01', to: '2026-05-13' });
+  assert.deepEqual(compareRange({ from: '2026-02-01', to: '2026-02-28' }, 'month', b.min), { from: '2026-01-01', to: '2026-01-31' });
+  assert.equal(compareRange({ from: '2025-06-20', to: '2025-06-30' }, 'prev', b.min), null); assert.equal(compareRange({ from: '2026-06-07', to: '2026-06-13' }, 'none', b.min), null);
+  assert.deepEqual(shiftRange({ from: '2026-05-01', to: '2026-05-31' }, -1, b), { from: '2026-04-01', to: '2026-04-30' }); assert.deepEqual(shiftRange({ from: '2026-06-01', to: '2026-06-07' }, 1, b), { from: '2026-06-07', to: '2026-06-13' });
+  assert.equal(isDay('2026-02-30'), false); assert.equal(isDay('2026-13-01'), false); assert.equal(isDay('x'), false);
+  assert.deepEqual(buckets('2026-05-30', '2026-06-02', 'month'), [{ a: '2026-05-30', b: '2026-05-31' }, { a: '2026-06-01', b: '2026-06-02' }]); assert.equal(buckets('2026-06-06', '2026-06-13', 'week').length, 2);
+});
+test('tarih: seçilen dönem ve karşılaştırma dönemi dışındaki günler gelmez, gereksiz rapor istenmez', async () => {
+  const w = world(), o = { fetchFn: async (u, i) => w.fetchFn(u, i), now: NOW, home: w.home };
+  const d = await buildData(w.cfg, { range: 'custom', from: '2026-03-01', to: '2026-03-05', cmp: 'month' }, o);
+  assert.equal(d.from, '2026-03-01'); assert.equal(d.to, '2026-03-05'); assert.equal(d.prevFrom, '2026-02-01'); assert.equal(d.prevTo, '2026-02-05'); assert.equal(d.days, 5); assert.equal(d.bounds.max, '2026-06-13');
+  assert.ok(d.rows.length && d.rows.every(r => (r.d >= d.from && r.d <= d.to) || (r.d >= d.prevFrom && r.d <= d.prevTo)));
+  const asked = w.calls.map(c => new URL(c.url).searchParams.get('filter[reportDate]')).filter(Boolean); assert.ok(!asked.some(x => x > '2026-03-05' && x < '2026-06-13')); assert.ok(asked.length < 45);
+});
+
+test('menü çubuğu özeti: dönemler, günlük dizi ve uygulamalar; karşılaştırma günleri sayılmaz', async () => {
+  const r = (d, app, dl, ads) => ({ d, app, c: 'TR', dl, re: 0, up: 0, iap: 0, sales: 0, ads, admob: 0, views: 0 });
+  const s = summarize({ from: '2026-05-15', to: '2026-06-13', bounds: { today: '2026-06-15' }, demo: false, status: {}, rates: { USD: 1 }, apps: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'z', name: 'Z' }],
+    rows: [r('2026-05-14', 'a', 99, 99), r('2026-05-20', 'a', 1, 1), r('2026-06-02', 'a', 2, 2), r('2026-06-13', 'b', 4, 5)] });
+  assert.deepEqual(s.periods, { day: { usd: 5, dl: 4 }, week: { usd: 5, dl: 4 }, month: { usd: 7, dl: 6 }, days30: { usd: 8, dl: 7 } });
+  assert.equal(s.daily.length, 30); assert.deepEqual(s.apps.map(a => a.name), ['B', 'A']);
+});
+
+function google(over = {}) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'kp-')), calls = [], cfg = { clientId: 'x.apps.googleusercontent.com', clientSecret: crypto.randomUUID(), refreshToken: crypto.randomUUID(), account: 'accounts/pub-1' };
+  const row = (day, app, micros, views) => ({ row: { dimensionValues: { DATE: { value: day }, APP: { value: app, displayLabel: 'Oyun' }, COUNTRY: { value: 'TR' } }, metricValues: { ESTIMATED_EARNINGS: { microsValue: micros }, IMPRESSIONS: { integerValue: views } } } });
+  const fetchFn = async (u, init) => { calls.push({ u: String(u), init });
+    if (u.includes('/token')) return over.token?.() ?? Response.json({ access_token: 'ERISIM', refresh_token: 'YENI', expires_in: 3600 });
+    if (u.includes('/apps')) return Response.json({ apps: [{ appId: 'ca~1', linkedAppInfo: { appStoreId: '11', displayName: 'Oyun' } }] });
+    if (u.endsWith('/accounts')) return Response.json({ account: [{ name: 'accounts/pub-1' }] });
+    return over.report?.() ?? Response.json([{ header: {} }, row('20260613', 'ca~1', '2500000', '40'), row('20260601', 'ca~1', 1000000, '9'), { footer: { matchingRowCount: '2' } }]); };
+  return { home, calls, cfg, fetchFn, o: { fetchFn, now: NOW, home } };
+}
+test('AdMob: rapor okunur, mağaza numarasıyla eşleşir, önbellek çalışır, gizli bilgi adrese yazılmaz', async () => {
+  const g = google(), rows = await loadAdmob(g.cfg, '2026-06-07', '2026-06-13', g.o);
+  assert.equal(rows.length, 1); assert.equal(rows[0].revenue, 2.5); assert.equal(rows[0].date, '2026-06-13'); assert.equal(rows[0].storeId, '11');
+  const rep = JSON.parse(g.calls.find(c => c.u.includes('networkReport')).init.body).reportSpec; assert.deepEqual(rep.dateRange, { startDate: { year: 2026, month: 6, day: 1 }, endDate: { year: 2026, month: 6, day: 13 } }); assert.equal(rep.localizationSettings.currencyCode, 'USD');
+  assert.ok(!g.calls.some(c => [g.cfg.refreshToken, g.cfg.clientSecret, 'ERISIM'].some(x => c.u.includes(x))));
+  const n = g.calls.length; await loadAdmob(g.cfg, '2026-06-07', '2026-06-13', g.o); assert.equal(g.calls.length, n);
+  const m = merge({ apple: { days: [], apps: [{ id: '11', name: 'Bambaşka Ad', sku: 's' }] }, admob: rows, rates: {} }); assert.equal(m.rows[0].app, '11'); assert.equal(m.rows[0].admob, 2.5); assert.equal(m.rows[0].views, 40); assert.equal(m.rows[0].ads, 0);
+});
+test('AdMob: biten izin, kapalı API, eksik ve bozuk rapor hata verir; diğer hesapları düşürmez', async () => {
+  const run = over => { const g = google(over); return loadAdmob(g.cfg, '2026-06-07', '2026-06-13', g.o); };
+  await assert.rejects(run({ token: () => Response.json({ error: 'invalid_grant' }, { status: 400 }) }), /yeniden bağlanın/);
+  await assert.rejects(run({ report: () => Response.json([{ error: { message: 'AdMob API has not been used in project 1 before or it is disabled' } }], { status: 403 }) }), /API açık değil/);
+  await assert.rejects(run({ report: () => Response.json([{ header: {} }, { footer: { matchingRowCount: 5 } }]) }), /eksik/); assert.throws(() => parseAdmob({}), /biçimi/);
+  const w = world(), g = google({ token: () => Response.json({ error: 'invalid_grant' }, { status: 400 }) });
+  const d = await buildData({ ...w.cfg, admob: g.cfg }, 7, { fetchFn: (u, i) => /google/.test(String(u)) ? g.fetchFn(String(u), i) : w.fetchFn(u, i), now: NOW, home: w.home });
+  assert.equal(d.status.admob.state, 'error'); assert.equal(d.status.apple.state, 'ok'); assert.equal(d.status.unity.state, 'ok');
+});
+test('AdMob: izin isteği PKCE ve salt okuma ister; izin sonrası hesap kaydedilir', async () => {
+  const a = authRequest('x.apps.googleusercontent.com', 'http://127.0.0.1:1/oauth/google'), q = new URL(a.url).searchParams;
+  assert.equal(q.get('code_challenge'), crypto.createHash('sha256').update(a.verifier).digest('base64url')); assert.match(q.get('scope'), /admob\.readonly$/); assert.ok(!a.url.includes(a.verifier)); assert.ok(q.get('state').length > 20);
+  const g = google(), c = await finishAuth({ clientId: 'x', clientSecret: 'y' }, a, 'kod', g.o); assert.equal(c.refreshToken, 'YENI'); assert.equal(c.account, 'accounts/pub-1');
+});
+test('ayarlar: yalnızca gönderilen hesap değişir, anahtarlar arayüze gitmez', () => {
+  const id = 'x.apps.googleusercontent.com', old = { apple: { p8Path: '~/a.p8', keyId: 'K', issuerId: 'I', vendor: '12345' }, unity: { orgId: '9', apiKey: 'GIZLI1' }, admob: { clientId: id, clientSecret: 'GIZLI2', refreshToken: 'GIZLI3', account: 'accounts/pub-1' } };
+  assert.deepEqual(applySettings(old, { unity: { orgId: '9' } }).cfg, old); assert.equal(applySettings(old, { unity: { orgId: '8' } }).error, 'Unity API anahtarı eksik.');
+  const r = applySettings(old, { unity: null }).cfg; assert.equal(r.unity, null); assert.equal(r.admob.refreshToken, 'GIZLI3'); assert.deepEqual(r.apple, old.apple);
+  assert.equal(applySettings(old, { admob: { clientId: id } }).cfg.admob.refreshToken, 'GIZLI3'); assert.equal(applySettings(old, { admob: { clientId: id, clientSecret: 'yeni' } }).cfg.admob.refreshToken, undefined); assert.ok(applySettings(old, { admob: { clientId: 'x' } }).error);
+  assert.ok(!/GIZLI/.test(JSON.stringify(publicSettings(old)))); assert.equal(publicSettings(old).admob.on, true);
 });

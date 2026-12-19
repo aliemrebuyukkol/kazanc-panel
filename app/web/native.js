@@ -52,6 +52,8 @@ async function route(method, url, text) {
   if (at === 'POST /api/check') return [200, await checkAccounts(cfg, { only: q('source') })];
   if (at === 'POST /api/google/start') { if (!cfg.admob) return [400, { error: 'Google Client ID “.apps.googleusercontent.com” ile bitmeli.' }]; google(cfg); return [200, { url: 'about:blank' }]; }
   if (at === 'GET /api/google/status') return [200, { done }];
+  if (at === 'GET /api/tips') return [200, { native: true, items: await call('tips') }];
+  if (at === 'POST /api/tip') { const b = JSON.parse(text || '{}'); return [200, await call('tip', { id: String(b.id || '') })]; }
   if (at === 'GET /api/summary') {
     const s = connected(cfg) ? summarize(await load(cfg, { range: '30', cmp: 'prev' })) : { setup: true };
     call('summary', { json: JSON.stringify(s) }).catch(() => {}); return [200, s];

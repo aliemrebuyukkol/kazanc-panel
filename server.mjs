@@ -14,7 +14,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const PORT = Number(process.env.PORT) || 4780;
 const DEMO = process.argv.includes('--demo');
 const CONFIG = path.join(HOME, 'config.json');
-const FILES = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/scene.js': ['scene.js', 'text/javascript'], '/market.js': ['market.js', 'text/javascript'], '/news.js': ['news.js', 'text/javascript'], '/guide.js': ['guide.js', 'text/javascript'], '/badges.js': ['badges.js', 'text/javascript'], '/export.js': ['export.js', 'text/javascript'], '/i18n.js': ['i18n.js', 'text/javascript'], '/en.js': ['en.js', 'text/javascript'], '/sound.js': ['sound.js', 'text/javascript'], '/settings.js': ['settings.js', 'text/javascript'], '/range.js': ['range.js', 'text/javascript'], '/picker.js': ['picker.js', 'text/javascript'], '/connected.html': ['connected.html', 'text/html'], '/connected.js': ['connected.js', 'text/javascript'], '/mini.html': ['mini.html', 'text/html'], '/mini.js': ['mini.js', 'text/javascript'], '/mini.css': ['mini.css', 'text/css'], '/style.css': ['style.css', 'text/css'] };
+const FILES = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/scene.js': ['scene.js', 'text/javascript'], '/market.js': ['market.js', 'text/javascript'], '/news.js': ['news.js', 'text/javascript'], '/guide.js': ['guide.js', 'text/javascript'], '/badges.js': ['badges.js', 'text/javascript'], '/export.js': ['export.js', 'text/javascript'], '/i18n.js': ['i18n.js', 'text/javascript'], '/en.js': ['en.js', 'text/javascript'], '/sound.js': ['sound.js', 'text/javascript'], '/settings.js': ['settings.js', 'text/javascript'], '/range.js': ['range.js', 'text/javascript'], '/picker.js': ['picker.js', 'text/javascript'], '/connected.html': ['connected.html', 'text/html'], '/connected.js': ['connected.js', 'text/javascript'], '/mini.html': ['mini.html', 'text/html'], '/mini.js': ['mini.js', 'text/javascript'], '/mini.css': ['mini.css', 'text/css'], '/style.css': ['style.css', 'text/css'], '/locales/de.js': ['locales/de.js', 'text/javascript'], '/locales/fr.js': ['locales/fr.js', 'text/javascript'], '/locales/es.js': ['locales/es.js', 'text/javascript'], '/locales/pt-BR.js': ['locales/pt-BR.js', 'text/javascript'], '/locales/ja.js': ['locales/ja.js', 'text/javascript'], '/locales/ko.js': ['locales/ko.js', 'text/javascript'] };
 const HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
 const inflight = new Map();
 
@@ -76,6 +76,8 @@ const server = http.createServer(async (req, res) => {
         await writeJson(CONFIG, { ...await readJson(CONFIG, {}), admob }); inflight.clear(); return back('');
       } catch (e) { const m = e.message ?? ''; if (!(e instanceof SourceError)) console.error(e.stack || e); return back(/hesabı bulunamadı/.test(m) ? 'account' : /API açık değil/.test(m) ? 'api' : /Client ID/.test(m) ? 'client' : 'other', e instanceof SourceError ? m : 'Beklenmeyen bir hata oluştu.'); }
     }
+    if (req.method === 'GET' && url.pathname === '/api/tips') return send(200, { native: false, items: [] });
+    if (req.method === 'POST' && url.pathname === '/api/tip') return send(200, { status: 'web' });
     if (req.method === 'GET' && url.pathname === '/api/summary') {
       const spec = { range: '30', cmp: 'prev' }; if (DEMO) return send(200, summarize(demoData(spec)));
       const cfg = await readJson(CONFIG, {}); if (!connected(cfg)) return send(200, { setup: true });

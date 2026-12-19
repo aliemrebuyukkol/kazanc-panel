@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
 let prefs = UserDefaults.standard
 func turkish() -> Bool { (prefs.string(forKey: "lang") ?? (Locale.preferredLanguages.first ?? "tr")).hasPrefix("tr") }
 func L(_ tr: String, _ en: String) -> String { turkish() ? tr : en }
+func appName() -> String { L("Zengin Oldun Mu?", "Rich Yet?") }
 
 struct Summary: Decodable {
     struct Period: Decodable { let usd: Double; let dl: Double }
@@ -62,7 +63,7 @@ struct Summary: Decodable {
     }
     func buildWindow() {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1180, height: 860), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        window.title = L("Kazanç Paneli", "Earnings Panel"); window.minSize = NSSize(width: 400, height: 480); window.isReleasedWhenClosed = false; window.delegate = self
+        window.title = appName(); window.minSize = NSSize(width: 400, height: 480); window.isReleasedWhenClosed = false; window.delegate = self
         window.appearance = NSAppearance(named: .darkAqua); window.titlebarAppearsTransparent = true; window.backgroundColor = NSColor(red: 14/255, green: 37/255, blue: 46/255, alpha: 1)
         web = webView(.zero); window.contentView = web; window.center(); window.setFrameAutosaveName("panel")
     }
@@ -73,7 +74,7 @@ struct Summary: Decodable {
     func mainMenu() {
         let bar = NSMenu()
         func menu(_ t: String, _ items: [(String, Selector?, String)]) { let m = NSMenu(title: t); for (n, s, k) in items { m.addItem(s == nil ? .separator() : NSMenuItem(title: n, action: s, keyEquivalent: k)) }; let i = NSMenuItem(); i.submenu = m; bar.addItem(i) }
-        menu("Kazanç Paneli", [(L("Kazanç Paneli’ni gizle", "Hide Earnings Panel"), #selector(NSApplication.hide(_:)), "h"), ("", nil, ""), (L("Kazanç Paneli’nden çık", "Quit Earnings Panel"), #selector(NSApplication.terminate(_:)), "q")])
+        menu(appName(), [(L("Zengin Oldun Mu?’yu gizle", "Hide Rich Yet?"), #selector(NSApplication.hide(_:)), "h"), ("", nil, ""), (L("Zengin Oldun Mu?’dan çık", "Quit Rich Yet?"), #selector(NSApplication.terminate(_:)), "q")])
         menu(L("Düzen", "Edit"), [(L("Geri Al", "Undo"), Selector(("undo:")), "z"), (L("Yinele", "Redo"), Selector(("redo:")), "Z"), ("", nil, ""), (L("Kes", "Cut"), #selector(NSText.cut(_:)), "x"), (L("Kopyala", "Copy"), #selector(NSText.copy(_:)), "c"), (L("Yapıştır", "Paste"), #selector(NSText.paste(_:)), "v"), (L("Tümünü Seç", "Select All"), #selector(NSText.selectAll(_:)), "a")])
         menu(L("Pencere", "Window"), [(L("Yenile", "Reload"), #selector(reloadPage), "r"), (L("Paneli aç", "Open panel"), #selector(showWindow), "0"), (L("Simge durumuna küçült", "Minimize"), #selector(NSWindow.performMiniaturize(_:)), "m"), (L("Kapat", "Close"), #selector(NSWindow.performClose(_:)), "w")])
         NSApp.mainMenu = bar
@@ -139,7 +140,7 @@ struct Summary: Decodable {
     func title() {
         guard let b = item.button else { return }; let k = prefs.string(forKey: "show") ?? "days30"
         var t = ""; if k != "none", let p = summary?.periods?[k] { t = live() ? money(p.usd) : "—" }
-        b.title = t.isEmpty ? "" : " " + t; b.toolTip = k == "none" ? "Kazanç Paneli" : "Kazanç Paneli: \(showName(k))"; b.setAccessibilityLabel("Kazanç Paneli \(t)")
+        b.title = t.isEmpty ? "" : " " + t; b.toolTip = k == "none" ? appName() : "\(appName()): \(showName(k))"; b.setAccessibilityLabel("\(appName()) \(t)")
     }
     func notify() {
         guard prefs.bool(forKey: "notify"), live(), let to = summary?.to, let p = summary?.periods?["day"], to > (prefs.string(forKey: "notified") ?? "") else { return }

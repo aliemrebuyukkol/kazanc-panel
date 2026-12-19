@@ -6,6 +6,7 @@ import { findBadges } from './badges.js';
 import { toCsv } from './export.js';
 import { findNews } from './news.js';
 import { market } from './market.js';
+import { sfx } from './sound.js';
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const svg = (tag, at) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
@@ -25,16 +26,25 @@ const regions = new Intl.DisplayNames(lang, { type: 'region' });
 const country = c => { try { return /^[A-Z]{2}$/.test(c) ? regions.of(c) : tx('Bilinmeyen'); } catch { return tx('Bilinmeyen'); } };
 const dt = (d, o = { day: 'numeric', month: 'short' }) => new Intl.DateTimeFormat(LOC, { ...o, timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
-const tot = r => r.sales + r.ads + r.admob + (r.rc || 0);
+const tot = r => r.sales + r.ads + r.admob + (r.rc || 0) + (r.stripe || 0) + (r.applovin || 0) + (r.lemon || 0) + (r.paddle || 0);
 // Gelir kaynakları; renk hep aynı kaynağa aittir. Bağlı olmayan kaynak grafik ve tablolarda yer almaz.
-const SOURCES = [{ k: 'apple', f: 'sales', name: 'App Store', full: 'App Store Connect', n: 1 }, { k: 'unity', f: 'ads', name: 'Unity Ads', full: 'Unity Ads', n: 2 }, { k: 'admob', f: 'admob', name: 'AdMob', full: 'AdMob', n: 4 }, { k: 'revenuecat', f: 'rc', name: 'RevenueCat', full: 'RevenueCat', n: 5 }];
+const SOURCES = [
+  { k: 'apple', f: 'sales', name: 'App Store', full: 'App Store Connect', n: 1 },
+  { k: 'unity', f: 'ads', name: 'Unity Ads', full: 'Unity Ads', n: 2 },
+  { k: 'admob', f: 'admob', name: 'AdMob', full: 'AdMob', n: 4 },
+  { k: 'revenuecat', f: 'rc', name: 'RevenueCat', full: 'RevenueCat', n: 5 },
+  { k: 'stripe', f: 'stripe', name: 'Stripe', full: 'Stripe', n: 6 },
+  { k: 'applovin', f: 'applovin', name: 'AppLovin MAX', full: 'AppLovin MAX', n: 7 },
+  { k: 'lemon', f: 'lemon', name: 'Lemon Squeezy', full: 'Lemon Squeezy', n: 8 },
+  { k: 'paddle', f: 'paddle', name: 'Paddle', full: 'Paddle', n: 9 },
+];
 const used = () => SOURCES.filter(s => data.status[s.k]?.state !== 'off');
 const parts = () => used().map(s => ({ cls: `f${s.n}`, icls: `s${s.n}`, name: s.name }));
 const split = o => used().map(s => o[s.f] || 0);
 const sumBy = (rows, f) => rows.reduce((a, r) => a + f(r), 0);
 function group(rows, key) {
   const m = new Map();
-  for (const r of rows) { const k = r[key]; let o = m.get(k); if (!o) m.set(k, o = { key: k, dl: 0, re: 0, iap: 0, sales: 0, ads: 0, admob: 0, rc: 0, views: 0 }); for (const f of ['dl', 're', 'iap', 'sales', 'ads', 'admob', 'rc', 'views']) o[f] += r[f] || 0; }
+  for (const r of rows) { const k = r[key]; let o = m.get(k); if (!o) m.set(k, o = { key: k, dl: 0, re: 0, iap: 0, sales: 0, ads: 0, admob: 0, rc: 0, stripe: 0, applovin: 0, lemon: 0, paddle: 0, views: 0 }); for (const f of ['dl', 're', 'iap', 'sales', 'ads', 'admob', 'rc', 'stripe', 'applovin', 'lemon', 'paddle', 'views']) o[f] += r[f] || 0; }
   return [...m.values()];
 }
 function table(id, head, rows) {
@@ -137,8 +147,8 @@ function notices() {
 function chartBuckets(rows) {
   const u = $('f-unit').value, unit = u !== 'auto' ? u : data.days > 90 || (data.days > 31 && innerWidth < 700) ? 'week' : 'day', by = new Map(group(rows, 'd').map(o => [o.key, o]));
   const bk = buckets(data.from, data.to, unit).map(({ a, b }) => {
-    const o = { a, b, label: a === b ? dt(a) : `${dt(a)} – ${dt(b)}`, short: unit === 'month' ? dt(a, { month: 'short', year: '2-digit' }) : dt(a), dl: 0, re: 0, sales: 0, ads: 0, admob: 0, rc: 0 };
-    for (let d = a; d <= b; d = addDays(d, 1)) { const x = by.get(d); if (x) for (const f of ['dl', 're', 'sales', 'ads', 'admob', 'rc']) o[f] += x[f] || 0; }
+    const o = { a, b, label: a === b ? dt(a) : `${dt(a)} – ${dt(b)}`, short: unit === 'month' ? dt(a, { month: 'short', year: '2-digit' }) : dt(a), dl: 0, re: 0, sales: 0, ads: 0, admob: 0, rc: 0, stripe: 0, applovin: 0, lemon: 0, paddle: 0 };
+    for (let d = a; d <= b; d = addDays(d, 1)) { const x = by.get(d); if (x) for (const f of ['dl', 're', 'sales', 'ads', 'admob', 'rc', 'stripe', 'applovin', 'lemon', 'paddle']) o[f] += x[f] || 0; }
     return o;
   });
   return { unit, bk };
@@ -220,7 +230,14 @@ function render() {
   const all = sel.value ? data.rows.filter(r => r.app === sel.value) : data.rows;
   const now = all.filter(r => r.d >= data.from), prev = all.filter(r => r.d < data.from);
   const ok = k => data.status[k]?.state === 'ok';
-  for (const [k, f, src] of [['total', tot, null], ['sales', r => r.sales, 'apple'], ['ads', r => r.ads, 'unity'], ['admob', r => r.admob, 'admob'], ['rc', r => r.rc || 0, 'revenuecat'], ['dl', r => r.dl, 'apple']]) {
+  for (const x of ['revenuecat', 'stripe', 'applovin', 'lemon', 'paddle']) {
+    const card = $(`hud-${x}`); if (card) card.hidden = data.status[x]?.state === 'off';
+  }
+  for (const [k, f, src] of [
+    ['total', tot, null], ['sales', r => r.sales, 'apple'], ['ads', r => r.ads, 'unity'], ['admob', r => r.admob, 'admob'],
+    ['rc', r => r.rc || 0, 'revenuecat'], ['stripe', r => r.stripe || 0, 'stripe'], ['applovin', r => r.applovin || 0, 'applovin'],
+    ['lemon', r => r.lemon || 0, 'lemon'], ['paddle', r => r.paddle || 0, 'paddle'], ['dl', r => r.dl, 'apple'],
+  ]) {
     if (src ? !ok(src) : !SOURCES.some(x => ok(x.k))) {
       $(`k-${k}`).textContent = '—'; $(`d-${k}`).className = 'delta'; $(`d-${k}`).textContent = '';
       if (src && k !== 'dl' && data.status[src]?.state === 'off') { const b = el('button', 'link', tx('Bağla')); b.type = 'button'; b.setAttribute('aria-label', tx('{x} hesabını bağla', { x: SOURCES.find(x => x.k === src).full })); b.onclick = () => openSettings(src); $(`d-${k}`).append(b); }
@@ -289,7 +306,7 @@ function renderNews(names) {
 let shopId = null;
 export function openShop(id) {
   shopId = id; const rows = data.rows.filter(r => r.app === id && r.d >= data.from), prevRows = data.rows.filter(r => r.app === id && r.d < data.from);
-  const emptyG = { dl: 0, re: 0, sales: 0, ads: 0, admob: 0, rc: 0, views: 0 }, g = group(rows, 'app')[0] ?? emptyG, pg = group(prevRows, 'app')[0] ?? emptyG;
+  const emptyG = { dl: 0, re: 0, sales: 0, ads: 0, admob: 0, rc: 0, stripe: 0, applovin: 0, lemon: 0, paddle: 0, views: 0 }, g = group(rows, 'app')[0] ?? emptyG, pg = group(prevRows, 'app')[0] ?? emptyG;
   $('shop-name').textContent = data.apps.find(a => a.id === id)?.name ?? id; $('shop-period').textContent = $('period').textContent;
   const pctTag = (cur, prev, min) => {
     if (!data.prevFrom || !(prev >= min)) return null;
@@ -364,7 +381,7 @@ async function copySummary() {
   const names = new Map(data.apps.map(a => [a.id, a.name]));
   const total = sumBy(rows, tot), dl = sumBy(rows, r => r.dl);
   const lines = [
-    `${tx('Kazanç Paneli')} — ${spanText(data.from, data.to)}${sel ? ` (${names.get(sel) ?? sel})` : ''}`,
+    `${tx('Zengin Oldun Mu?')} — ${spanText(data.from, data.to)}${sel ? ` (${names.get(sel) ?? sel})` : ''}`,
     `${tx('Toplam kazanç')}: ${money(total)} · ${tx('{n} indirme', { n: nf.format(dl) })}`,
     ...used().filter(x => data.status[x.k]?.state === 'ok').map(x => `• ${x.name}: ${money(sumBy(rows, r => r[x.f] || 0))}`),
   ];
@@ -385,6 +402,47 @@ async function copySummary() {
     setTimeout(() => { b.textContent = orig; }, 1600);
   }
 }
+const TIPS = [
+  { id: 'com.kazancpaneli.app.tip.coffee', title: 'Kuru Çay', desc: 'Grafikler dönmeye devam etsin diye.', fallback: '$1.99' },
+  { id: 'com.kazancpaneli.app.tip.pizza', title: 'Gece Yarısı Döneri', desc: 'Bağımsız geliştiriciyi ayakta tutan yakıt.', fallback: '$4.99' },
+  { id: 'com.kazancpaneli.app.tip.server', title: 'Apple Vergisi Desteği', desc: 'Yıllık geliştirici ücretine dostça bir omuz.', fallback: '$9.99' },
+  { id: 'com.kazancpaneli.app.tip.yacht', title: 'Yatın Çapası', desc: 'Hayali yatımıza anlamlı bir katkı.', fallback: '$24.99' },
+];
+async function openTips() {
+  const list = $('tips-list'), msg = $('tips-msg');
+  msg.className = ''; msg.textContent = ''; list.replaceChildren();
+  $('tips-dlg').showModal();
+  let info = { native: false, items: [] };
+  try { info = await (await fetch('/api/tips')).json(); } catch {}
+  const byId = new Map((info.items ?? []).map(x => [x.id, x]));
+  for (const t of TIPS) {
+    const p = byId.get(t.id), btn = el('button', 'tip-btn'), left = el('span');
+    btn.type = 'button';
+    left.append(el('b', '', tx(t.title)), el('small', '', tx(t.desc)));
+    btn.append(left, el('span', 'tip-price', p?.price ?? t.fallback));
+    btn.onclick = async () => {
+      if (!info.native) { msg.className = ''; msg.textContent = tx('Bahşiş kutusu iPhone ve Mac App Store uygulamasında aktiftir.'); return; }
+      for (const b of list.querySelectorAll('button')) b.disabled = true;
+      msg.className = ''; msg.textContent = tx('App Store ile iletişim kuruluyor…');
+      try {
+        const res = await (await fetch('/api/tip', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: t.id }) })).json();
+        if (res.status === 'ok') {
+          sfx.goal(); globalThis.kazancHaptic?.('success');
+          msg.className = ''; msg.textContent = tx('Çok teşekkürler! Artık biraz daha zenginiz.');
+        } else if (res.status === 'cancelled') {
+          msg.className = ''; msg.textContent = tx('Sorun değil, uygulama yine de tamamen ücretsiz.');
+        } else if (res.status === 'pending') {
+          msg.className = ''; msg.textContent = tx('Onay bekleniyor.');
+        } else {
+          msg.className = 'err'; msg.textContent = tx('Satın alma tamamlanamadı. Biraz sonra yeniden deneyin.');
+        }
+      } catch { msg.className = 'err'; msg.textContent = tx('Satın alma tamamlanamadı. Biraz sonra yeniden deneyin.'); }
+      for (const b of list.querySelectorAll('button')) b.disabled = false;
+    };
+    list.append(btn);
+  }
+}
+$('open-tips').onclick = openTips; $('tips-close').onclick = () => $('tips-dlg').close();
 $('csv').onclick = () => saveCsv(); $('copy-summary').onclick = copySummary; $('shop-csv').onclick = () => { if (shopId) saveCsv(shopId); }; $('badges').onclick = badges; $('shop-close').onclick = () => $('shop').close(); $('shop').addEventListener('close', hideTip);
 $('app-search').oninput = () => { if (data) renderAppsTable(data.rows.filter(r => r.d >= data.from && (!$('f-app').value || r.app === $('f-app').value)), new Map(data.apps.map(a => [a.id, a.name]))); };
 $('shop-filter').onclick = () => { $('f-app').value = $('f-app').value === shopId ? '' : shopId; $('shop').close(); render(); };

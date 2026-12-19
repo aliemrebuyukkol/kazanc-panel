@@ -1,0 +1,57 @@
+{
+  "identifier" : "A1B2C3D4-E5F6-4789-A012-3456789ABCDE",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "TIP001",
+      "localizations" : [
+        { "description" : "A lukewarm coffee to keep the charts spinning.", "displayName" : "Lukewarm Coffee", "locale" : "en_US" },
+        { "description" : "Grafikler dönmeye devam etsin diye bir kuru çay.", "displayName" : "Kuru Çay", "locale" : "tr" }
+      ],
+      "productID" : "com.kazancpaneli.app.tip.coffee",
+      "referenceName" : "Tip Coffee",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "TIP002",
+      "localizations" : [
+        { "description" : "Midnight fuel for indie developer survival.", "displayName" : "Midnight Pizza", "locale" : "en_US" },
+        { "description" : "Bağımsız geliştiriciyi ayakta tutan gece döneri.", "displayName" : "Gece Yarısı Döneri", "locale" : "tr" }
+      ],
+      "productID" : "com.kazancpaneli.app.tip.pizza",
+      "referenceName" : "Tip Pizza",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : false,
+      "internalID" : "TIP003",
+      "localizations" : [
+        { "description" : "Helping soften the annual developer fee.", "displayName" : "Apple Tax Relief", "locale" : "en_US" },
+        { "description" : "Yıllık geliştirici ücretine dostça bir omuz.", "displayName" : "Apple Vergisi Desteği", "locale" : "tr" }
+      ],
+      "productID" : "com.kazancpaneli.app.tip.server",
+      "referenceName" : "Tip Server",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "24.99",
+      "familyShareable" : false,
+      "internalID" : "TIP004",
+      "localizations" : [
+        { "description" : "One step closer to an actual yacht anchor.", "displayName" : "Yacht Anchor Fund", "locale" : "en_US" },
+        { "description" : "Hayali yatın çapasına anlamlı bir katkı.", "displayName" : "Yatın Çapası", "locale" : "tr" }
+      ],
+      "productID" : "com.kazancpaneli.app.tip.yacht",
+      "referenceName" : "Tip Yacht",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : { "_applicationInternalID" : "6846163790", "_developerTeamID" : "HZYW292BTJ" },
+  "subscriptionGroups" : [],
+  "version" : { "major" : 4, "minor" : 0 }
+}

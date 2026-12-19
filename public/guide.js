@@ -66,6 +66,30 @@ export const GUIDE = {
     steps: ['“Project Settings” › “API keys” bölümüne gidin.', '“Secret API keys” altında yeni bir V2 anahtarı oluşturun ve yalnızca “Charts & Metrics: Read” yetkisini verin.', 'Oluşturulan “sk_…” anahtarını kopyalayın.'],
     notes: ['Public (uygulama içi) anahtarlar çalışmaz; V2 Secret anahtarı gerekir.', 'Anahtar yalnızca bu cihazda saklanır.'],
   },
+  stripeKey: {
+    site: 'Stripe', url: 'https://dashboard.stripe.com/apikeys', path: ['Stripe Dashboard', 'Developers', 'API keys', 'Restricted keys'],
+    sketch: { url: 'dashboard.stripe.com/apikeys', tabs: ['Developers', 'API keys'], on: 'API keys', side: ['Standard keys', 'Restricted keys'], sideOn: 'Restricted keys', rows: [{ t: 'Balance transactions', v: 'Read' }, { t: 'Restricted key', v: 'rk_live_…', mark: true }] },
+    steps: ['Stripe hesabınıza girip “Developers” › “API keys” sayfasını açın.', '“Create restricted key” ile yalnızca “Balance transactions: Read” yetkili bir anahtar oluşturun.', '“rk_live_…” ile başlayan anahtarı kopyalayın.'],
+    notes: ['Güvenlik için tam yetkili “sk_live_…” yerine salt okuma “rk_live_…” anahtarı önerilir.', 'Anahtar yalnızca bu cihazda saklanır.'],
+  },
+  applovinKey: {
+    site: 'AppLovin', url: 'https://dash.applovin.com/o/account', path: ['AppLovin Dashboard', 'Account', 'Keys', 'Report Key'],
+    sketch: { url: 'dash.applovin.com/o/account', tabs: ['Account', 'Keys'], on: 'Keys', side: ['SDK Key', 'Report Key'], sideOn: 'Report Key', rows: [{ t: 'Report Key', v: '••••••••', mark: true }] },
+    steps: ['AppLovin hesabınıza girip “Account” › “Keys” sayfasını açın.', '“Report Key” değerini kopyalayın.'],
+    notes: ['SDK Key değil, Report Key gerekiyor.', 'Anahtar yalnızca bu cihazda saklanır.'],
+  },
+  lemonKey: {
+    site: 'Lemon Squeezy', url: 'https://app.lemonsqueezy.com/settings/api', path: ['Lemon Squeezy', 'Settings', 'API', 'New API key'],
+    sketch: { url: 'app.lemonsqueezy.com/settings/api', tabs: ['Settings', 'API'], on: 'API', side: [], rows: [{ t: 'API key', v: '+ New', mark: true }] },
+    steps: ['Lemon Squeezy hesabınızda “Settings” › “API” bölümünü açın.', 'Yeni bir API anahtarı oluşturup kopyalayın.'],
+    notes: ['Anahtar yalnızca bu cihazda saklanır.'],
+  },
+  paddleKey: {
+    site: 'Paddle', url: 'https://vendors.paddle.com/authentication-v2', path: ['Paddle', 'Developer tools', 'Authentication', 'New API key'],
+    sketch: { url: 'vendors.paddle.com/authentication-v2', tabs: ['Developer tools', 'Authentication'], on: 'Authentication', side: [], rows: [{ t: 'Transactions', v: 'Read' }, { t: 'API key', v: 'pdl_live_…', mark: true }] },
+    steps: ['Paddle hesabınızda “Developer tools” › “Authentication” sayfasını açın.', '“Transactions: Read” yetkili yeni bir API anahtarı oluşturup kopyalayın.'],
+    notes: ['Anahtar yalnızca bu cihazda saklanır.'],
+  },
 };
 
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
@@ -102,11 +126,16 @@ export function hint(name, v, all) {
   if (name === 'clientId') return /\.apps\.googleusercontent\.com$/.test(v) ? '' : tx('Google Client ID “.apps.googleusercontent.com” ile bitmeli.');
   if (name === 'vendor') return /^\d{5,12}$/.test(v) ? '' : tx('Vendor numarası yalnızca rakamlardan oluşur.');
   if (name === 'rcApiKey') return /^(appl|goog|amzn)_/.test(v) ? tx('Bu genel (public) anahtara benziyor; V2 Secret anahtarı (sk_…) gerekiyor.') : '';
+  if (name === 'stripeKey') return /^pk_/.test(v) ? tx('Bu genel (publishable) anahtar; salt okuma “rk_live_…” anahtarı gerekiyor.') : '';
   return '';
 }
 export function guideFor(source, msg) {
   if (source === "admob") return /Client|API açık değil/.test(msg) ? 'clientId' : null;
   if (source === 'unity') return /404|core ID/.test(msg) ? 'orgId' : /40[013]/.test(msg) ? 'apiKey' : null;
   if (source === 'revenuecat') return /404|Project ID/.test(msg) ? 'rcProjectId' : /40[013]/.test(msg) ? 'rcApiKey' : null;
+  if (source === 'stripe') return /40[13]/.test(msg) ? 'stripeKey' : null;
+  if (source === 'applovin') return /40[13]/.test(msg) ? 'applovinKey' : null;
+  if (source === 'lemon') return /40[13]/.test(msg) ? 'lemonKey' : null;
+  if (source === 'paddle') return /40[13]/.test(msg) ? 'paddleKey' : null;
   return /403|\.p8\) okunamadı|geçerli bir \.p8/.test(msg) ? 'p8Path' : /401/.test(msg) ? 'keyId' : /\(400\)|vendor/i.test(msg) ? 'vendor' : null;
 }

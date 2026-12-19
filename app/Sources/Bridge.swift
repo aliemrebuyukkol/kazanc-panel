@@ -59,7 +59,11 @@ enum Keychain {
     var anchor: () -> ASPresentationAnchor = { ASPresentationAnchor() }
     private var session: ASWebAuthenticationSession?
     /// Panelin konuşabildiği tek adresler.
-    private static let hosts: Set = ["api.appstoreconnect.apple.com", "monetization.api.unity.com", "oauth2.googleapis.com", "admob.googleapis.com", "api.revenuecat.com", "open.er-api.com"]
+    private static let hosts: Set = [
+        "api.appstoreconnect.apple.com", "monetization.api.unity.com", "oauth2.googleapis.com",
+        "admob.googleapis.com", "api.revenuecat.com", "api.stripe.com",
+        "r.applovin.com", "api.lemonsqueezy.com", "api.paddle.com", "open.er-api.com",
+    ]
     private static let net: URLSession = { let c = URLSessionConfiguration.ephemeral; c.timeoutIntervalForRequest = 65; c.waitsForConnectivity = false; return URLSession(configuration: c, delegate: NoRedirect(), delegateQueue: nil) }()
     private static let dir: URL = {
         var u = URL.applicationSupportDirectory.appendingPathComponent("kazanc", isDirectory: true); try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
@@ -83,6 +87,8 @@ enum Keychain {
             case "auth": return (await auth(s("url"), s("scheme")) as Any? ?? NSNull(), nil)
             case "summary": onSummary(s("json")); return (true, nil)
             case "haptic": haptic(s("kind")); return (true, nil)
+            case "tips": return (await TipJar.shared.list(), nil)
+            case "tip": return (await TipJar.shared.buy(s("id")), nil)
             default: return (nil, "unknown")
             }
         } catch { return (nil, error.localizedDescription) }

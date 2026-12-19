@@ -2,11 +2,20 @@
 import { tx } from './i18n.js';
 import { GUIDE, buildGuides, openGuide, cleanPath, keyIdFrom, hint, guideFor } from './guide.js';
 const $ = id => document.getElementById(id);
-const SRC = { apple: { name: 'App Store Connect', fields: ['p8Path', 'keyId', 'issuerId', 'vendor'] }, unity: { name: 'Unity Ads', fields: ['orgId', 'apiKey'] }, admob: { name: 'AdMob', fields: ['clientId', 'clientSecret'] }, revenuecat: { name: 'RevenueCat', fields: ['rcProjectId', 'rcApiKey'], map: { rcProjectId: 'projectId', rcApiKey: 'apiKey' } } };
+const SRC = {
+  apple: { name: 'App Store Connect', fields: ['p8Path', 'keyId', 'issuerId', 'vendor'] },
+  unity: { name: 'Unity Ads', fields: ['orgId', 'apiKey'] },
+  admob: { name: 'AdMob', fields: ['clientId', 'clientSecret'] },
+  revenuecat: { name: 'RevenueCat', fields: ['rcProjectId', 'rcApiKey'], map: { rcProjectId: 'projectId', rcApiKey: 'apiKey' } },
+  stripe: { name: 'Stripe', fields: ['stripeKey'], map: { stripeKey: 'apiKey' } },
+  applovin: { name: 'AppLovin MAX', fields: ['applovinKey'], map: { applovinKey: 'apiKey' } },
+  lemon: { name: 'Lemon Squeezy', fields: ['lemonKey'], map: { lemonKey: 'apiKey' } },
+  paddle: { name: 'Paddle', fields: ['paddleKey'], map: { paddleKey: 'apiKey' } },
+};
 let saved = null, tab = 'apple', editing = false, removing = false, busy = false, dirty = false, live = {}, hooks = null, poll = 0;
 const f = () => $('s-form');
 const post = async (url, body) => { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) }), j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
-const secret = k => (k === 'apiKey' && saved.unity.hasKey) || (k === 'clientSecret' && saved.admob.hasSecret) || (k === 'rcApiKey' && saved.revenuecat?.hasKey);
+const secret = k => (k === 'apiKey' && saved.unity.hasKey) || (k === 'clientSecret' && saved.admob.hasSecret) || (k === 'rcApiKey' && saved.revenuecat?.hasKey) || (k === 'stripeKey' && saved.stripe?.hasKey) || (k === 'applovinKey' && saved.applovin?.hasKey) || (k === 'lemonKey' && saved.lemon?.hasKey) || (k === 'paddleKey' && saved.paddle?.hasKey);
 const problem = e => { $('s-error').textContent = e instanceof TypeError ? tx('Kaydedilemedi. Panel sunucusu çalışıyor mu?') : tx(e.message); };
 
 function fill() {
@@ -90,7 +99,7 @@ async function submit(e) {
 export async function openSettings(k) {
   try { saved = await (await fetch('/api/settings')).json(); } catch { return; }
   const d = hooks.data(), games = d && !d.demo ? d.games : []; live = live.admob?.state === 'wait' ? { admob: live.admob } : {}; document.querySelector('.set-nav [data-tab=map]').hidden = !games.length; $('s-map-note').textContent = '';
-  $('s-map-rows').replaceChildren(...games.map(g => { const l = document.createElement('label'), x = document.createElement('select'), src = g.id.startsWith('admob:') ? 'AdMob' : g.id.startsWith('rc:') ? 'RevenueCat' : 'Unity'; l.textContent = `${g.name} (${src})`; x.dataset.game = g.id; x.append(new Option(tx('Otomatik eşleştir'), '')); for (const a of d.apps) if (!/^(unity|admob|rc):/.test(a.id)) x.append(new Option(a.name, a.id)); x.value = saved.mapping[g.id] ?? ''; if (x.selectedIndex < 0) x.value = ''; l.append(x); return l; }));
+  $('s-map-rows').replaceChildren(...games.map(g => { const l = document.createElement('label'), x = document.createElement('select'), src = g.id.startsWith('admob:') ? 'AdMob' : g.id.startsWith('rc:') ? 'RevenueCat' : g.id.startsWith('stripe:') ? 'Stripe' : g.id.startsWith('applovin:') ? 'AppLovin MAX' : g.id.startsWith('lemon:') ? 'Lemon Squeezy' : g.id.startsWith('paddle:') ? 'Paddle' : 'Unity'; l.textContent = `${g.name} (${src})`; x.dataset.game = g.id; x.append(new Option(tx('Otomatik eşleştir'), '')); for (const a of d.apps) if (!/^(unity|admob|rc|stripe|applovin|lemon|paddle):/.test(a.id)) x.append(new Option(a.name, a.id)); x.value = saved.mapping[g.id] ?? ''; if (x.selectedIndex < 0) x.value = ''; l.append(x); return l; }));
   go(typeof k === 'string' ? k : Object.keys(SRC).find(s => stateOf(s).state === 'error') ?? Object.keys(SRC).find(s => !saved[s].on) ?? 'apple'); $('settings').showModal(); document.querySelector('.set-nav [aria-selected=true]').focus();
 }
 export function initSettings(h) {

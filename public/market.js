@@ -30,7 +30,7 @@ function layout() {
     box.append(sign);
     if (pending.has(s.id)) {
       const c = el('button', 'coin', `+${money(pending.get(s.id))}`); c.type = 'button'; c.dataset.key = 'coin' + s.id; c.dataset.id = s.id; c.hidden = arriving;
-      c.setAttribute('aria-label', tx('{name}: {m} topla', { name: s.name, m: money(pending.get(s.id)) })); c.style.left = x + 'px'; c.style.top = Math.max(46, (scene.topOf(i) - 14) * scale) + 'px'; c.onclick = () => { collect(s.id); sfx.coin(); }; box.append(c);
+      c.setAttribute('aria-label', tx('{name}: {m} topla', { name: s.name, m: money(pending.get(s.id)) })); c.style.left = x + 'px'; c.style.top = Math.max(46, (scene.topOf(i) - 14) * scale) + 'px'; c.onclick = () => { collect(s.id); sfx.coin(); globalThis.kazancHaptic?.('light'); }; box.append(c);
     }
   });
   if (focus) [...box.children].find(e => e.dataset.key === focus)?.focus({ preventScroll: true });
@@ -87,10 +87,10 @@ function collect(id) {
   const c = [...document.querySelectorAll('.coin')].find(x => x.dataset.id === id), had = document.activeElement === c;
   got += pending.get(id); pending.delete(id);
   if (c) { fly(c); c.remove(); }
-  if (!pending.size) { got = due; if (!touring) goal() > 0 && scope.a === scope.b && net >= goal() ? sfx.goal() : sfx.done(); const d = getData(); if (!d.demo && scope.b > (store.get('seen') ?? '')) store.set('seen', scope.b); }
+  if (!pending.size) { got = due; if (!touring) { goal() > 0 && scope.a === scope.b && net >= goal() ? sfx.goal() : sfx.done(); globalThis.kazancHaptic?.('success'); } const d = getData(); if (!d.demo && scope.b > (store.get('seen') ?? '')) store.set('seen', scope.b); }
   hud(); story(); if (had) (document.querySelector('.coin') ?? $('act')).focus();
 }
-function collectAll(quiet) { [...pending.keys()].forEach((id, i) => { collect(id); if (!quiet) sfx.coin(i); }); }
+function collectAll(quiet) { if (!quiet && pending.size) globalThis.kazancHaptic?.('medium'); [...pending.keys()].forEach((id, i) => { collect(id); if (!quiet) sfx.coin(i); }); }
 function stop() { touring = false; clearTimeout(timer); run++; arriving = false; }
 function tour() {
   if (touring) { stop(); const { a, b } = scope; return begin(a, b, 0); }

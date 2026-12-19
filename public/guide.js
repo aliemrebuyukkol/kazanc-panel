@@ -38,7 +38,7 @@ export const GUIDE = {
     site: 'Unity', url: UNITY, path: ['Unity Monetization', 'Settings', 'API management', 'Monetization Stats API Access'],
     sketch: { url: 'cloud.unity.com/monetization', tabs: ['Monetization'], on: 'Monetization', side: ['Settings', 'Organization', 'API management'], sideOn: 'API management', rows: [{ t: 'Monetization Stats API Access', v: 'Copy', mark: true }, { t: '', v: 'Create Api Key' }] },
     steps: ['“Monetization” menüsünde “Settings” › “API management” sayfasını açın.', '“Monetization Stats API Access” bölümündeki anahtarı kopyalayın. Anahtar yoksa “Create Api Key”e basın.'],
-    notes: ['“Service accounts” altındaki anahtar farklıdır, burada çalışmaz.', 'Anahtar yalnızca bu Mac’te saklanır.'],
+    notes: ['“Service accounts” altındaki anahtar farklıdır, burada çalışmaz.', 'Anahtar yalnızca bu cihazda saklanır.'],
   },
   clientId: {
     site: 'Google Cloud', url: 'https://console.cloud.google.com/auth/clients', path: ['Google Cloud', 'Google Auth Platform', 'Clients', 'Create client', 'Client ID'],
@@ -53,7 +53,18 @@ export const GUIDE = {
     site: 'Google Cloud', url: 'https://console.cloud.google.com/auth/clients', path: ['Google Cloud', 'Google Auth Platform', 'Clients', 'Client secret'],
     sketch: { url: 'console.cloud.google.com/auth/clients', tabs: ['Google Auth Platform'], on: 'Google Auth Platform', side: ['Branding', 'Audience', 'Clients'], sideOn: 'Clients', rows: [{ t: 'Client ID', v: '1234-abc.apps.googleusercontent.com' }, { t: 'Client secret', v: 'GOCSPX-…', mark: true }] },
     steps: ['Client ID ile aynı pencerede görünür; oradan kopyalayın.', 'Pencereyi kapattıysanız “Clients” listesinde istemcinizi açıp yeni bir “Client secret” ekleyin.'],
-    notes: ['Bu bilgi yalnızca bu Mac’te saklanır.'],
+    notes: ['Bu bilgi yalnızca bu cihazda saklanır.'],
+  },
+  rcProjectId: {
+    site: 'RevenueCat', url: 'https://app.revenuecat.com/', path: ['RevenueCat', 'Project Settings', 'General', 'Project ID'],
+    sketch: { url: 'app.revenuecat.com', tabs: ['Overview', 'Charts', 'Project Settings'], on: 'Project Settings', side: ['General', 'API keys'], sideOn: 'General', rows: [{ t: 'Project Name', v: 'Uygulamanız' }, { t: 'Project ID', v: 'proj1a2b3c4d', mark: true }] },
+    steps: ['RevenueCat hesabınıza girip projenizi seçin.', 'Sol menüden “Project Settings” › “General” bölümünü açın.', '“Project ID” değerini (genellikle proj… ile başlar) kopyalayın.'],
+  },
+  rcApiKey: {
+    site: 'RevenueCat', url: 'https://app.revenuecat.com/', path: ['RevenueCat', 'Project Settings', 'API keys', 'Secret API keys (V2)'],
+    sketch: { url: 'app.revenuecat.com', tabs: ['Overview', 'Charts', 'Project Settings'], on: 'Project Settings', side: ['General', 'API keys'], sideOn: 'API keys', rows: [{ t: 'Secret API keys (V2)', v: '+ New', mark: true }, { t: 'Charts & Metrics', v: 'Read only' }] },
+    steps: ['“Project Settings” › “API keys” bölümüne gidin.', '“Secret API keys” altında yeni bir V2 anahtarı oluşturun ve yalnızca “Charts & Metrics: Read” yetkisini verin.', 'Oluşturulan “sk_…” anahtarını kopyalayın.'],
+    notes: ['Public (uygulama içi) anahtarlar çalışmaz; V2 Secret anahtarı gerekir.', 'Anahtar yalnızca bu cihazda saklanır.'],
   },
 };
 
@@ -85,15 +96,17 @@ export const cleanPath = s => s.trim().replace(/^file:\/\//, '').replace(/^(['"]
 export const keyIdFrom = p => /(?:^|\/)AuthKey_([A-Z0-9]{10})\.p8$/.exec(cleanPath(p))?.[1] ?? '';
 export function hint(name, v, all) {
   v = v.trim(); if (!v) return '';
-  if (name === 'p8Path') { const p = cleanPath(v); return /(^|\/)SubscriptionKey_/.test(p) ? tx('Bu, uygulama içi satın alma anahtarı. Adı AuthKey_ ile başlayan dosya gerekiyor.') : /(^|\/)ApiKey_/.test(p) ? tx('Bu dosya “Individual” anahtara benziyor; o tür satış raporlarını okuyamaz. “Team Keys” altından alınan AuthKey_… dosyası gerekiyor.') : !/\.p8$/.test(p) ? tx('Dosya yolu .p8 ile bitmeli.') : !/^(~\/|\/[^/]+\/)/.test(p) ? tx('Yalnızca dosya adı yetmez; yolun tamamını yapıştırın.') : ''; }
+  if (name === 'p8Path') { const p = cleanPath(v); return /(^|\/)SubscriptionKey_/.test(p) ? tx('Bu, uygulama içi satın alma anahtarı. Adı AuthKey_ ile başlayan dosya gerekiyor.') : /(^|\/)ApiKey_/.test(p) ? tx('Bu dosya “Individual” anahtara benziyor; o tür satış raporlarını okuyamaz. “Team Keys” altından alınan AuthKey_… dosyası gerekiyor.') : !/\.p8$/.test(p) ? tx('Dosya yolu .p8 ile bitmeli.') : !globalThis.KAZANC_APP && !/^(~\/|\/[^/]+\/)/.test(p) ? tx('Yalnızca dosya adı yetmez; yolun tamamını yapıştırın.') : ''; }
   if (name === 'keyId') { const k = keyIdFrom(all.p8Path || ''); return k && k !== v ? tx('Dosya adındaki Key ID farklı: {k}', { k }) : !/^[A-Z0-9]{10}$/.test(v) ? tx('Key ID genellikle büyük harf ve rakamlardan oluşan 10 karakterdir.') : ''; }
   if (name === 'issuerId') return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v) ? '' : tx('Issuer ID tirelerle ayrılmış 36 karakter olmalı.');
   if (name === 'clientId') return /\.apps\.googleusercontent\.com$/.test(v) ? '' : tx('Google Client ID “.apps.googleusercontent.com” ile bitmeli.');
   if (name === 'vendor') return /^\d{5,12}$/.test(v) ? '' : tx('Vendor numarası yalnızca rakamlardan oluşur.');
+  if (name === 'rcApiKey') return /^(appl|goog|amzn)_/.test(v) ? tx('Bu genel (public) anahtara benziyor; V2 Secret anahtarı (sk_…) gerekiyor.') : '';
   return '';
 }
 export function guideFor(source, msg) {
   if (source === "admob") return /Client|API açık değil/.test(msg) ? 'clientId' : null;
   if (source === 'unity') return /404|core ID/.test(msg) ? 'orgId' : /40[013]/.test(msg) ? 'apiKey' : null;
+  if (source === 'revenuecat') return /404|Project ID/.test(msg) ? 'rcProjectId' : /40[013]/.test(msg) ? 'rcApiKey' : null;
   return /403|\.p8\) okunamadı|geçerli bir \.p8/.test(msg) ? 'p8Path' : /401/.test(msg) ? 'keyId' : /\(400\)|vendor/i.test(msg) ? 'vendor' : null;
 }

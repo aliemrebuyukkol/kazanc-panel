@@ -15,7 +15,7 @@ async function load() {
     native({ type: 'prefs', cur, lang });
     const money = v => { v *= rate; return new Intl.NumberFormat(LOC, { style: 'currency', currency: cur, maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 }).format(v); }, nf = new Intl.NumberFormat(LOC), dls = n => tx('{n} indirme', { n: nf.format(n) });
     const live = Object.keys(s.status).some(k => s.status[k].state === 'ok');
-    const bad = [['apple', 'App Store Connect'], ['unity', 'Unity Ads'], ['admob', 'AdMob']].filter(([k]) => s.status[k].state === 'error').map(([k, n]) => `${n}: ${tx(s.status[k].message)}`);
+    const bad = [['apple', 'App Store Connect'], ['unity', 'Unity Ads'], ['admob', 'AdMob'], ['revenuecat', 'RevenueCat']].filter(([k]) => s.status[k]?.state === 'error').map(([k, n]) => `${n}: ${tx(s.status[k].message)}`);
     if (Object.keys(s.status).some(k => s.status[k].stale)) bad.push(tx('Bağlantı kurulamadı. Kayıtlı son veriler gösteriliyor.'));
     note(s.demo ? tx('Örnek veri gösteriliyor. Bu sayılar gerçek değil.') : bad.join(' '));
     $('m-tiles').replaceChildren(...[['days30', tx('Son 30 gün')], ['month', tx('Bu ay')], ['week', tx('Son 7 gün')], ['day', `${tx('Son gün')}, ${date(s.to)}`]].map(([k, name]) => { const t = el('div', k === 'days30' ? 'tile main' : 'tile'); t.append(el('span', '', name), el('b', '', live ? money(s.periods[k].usd) : '—'), el('span', '', live ? dls(s.periods[k].dl) : '')); return t; }));

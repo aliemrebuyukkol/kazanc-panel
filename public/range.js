@@ -49,3 +49,9 @@ export function buckets(from, to, unit) {
   for (let a = from; a <= to;) { let z = unit === 'month' ? monthEnd(a) : unit === 'week' ? addDays(monday(a), 6) : a; if (z > to) z = to; out.push({ a, b: z }); a = addDays(z, 1); }
   return out;
 }
+export function paceForecast(total, from, to, today) {
+  const days = Math.max(1, diff(from, to) + 1), daily = total / days;
+  const inCurMonth = today && from === monthStart(today) && to >= from && to < monthEnd(today);
+  const targetDays = inCurMonth ? diff(monthStart(today), monthEnd(today)) + 1 : 30;
+  return { days, daily, projected: daily * targetDays, kind: inCurMonth ? 'month' : '30d' };
+}

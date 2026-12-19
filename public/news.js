@@ -1,9 +1,9 @@
 // Dönemdeki dikkat çekici değişimler. Küçük sayılardaki oynamalar haber sayılmaz.
 const sum = (rows, key, f) => { const m = new Map(); for (const r of rows) m.set(r[key], (m.get(r[key]) || 0) + f(r)); return m; };
-const rev = r => r.sales + r.ads + r.admob;
+const rev = r => r.sales + r.ads + r.admob + (r.rc || 0);
 
 export function findNews(d) {
-  const all = Object.values(d.status), apple = d.status.apple.state === 'ok', ads = [d.status.unity, d.status.admob].some(s => s?.state === 'ok'), anyError = all.some(s => s.state === 'error');
+  const all = Object.values(d.status), apple = d.status.apple?.state === 'ok', ads = [d.status.unity, d.status.admob, d.status.revenuecat].some(s => s?.state === 'ok'), anyError = all.some(s => s.state === 'error');
   const now = d.rows.filter(r => r.d >= d.from), old = d.rows.filter(r => r.d < d.from), out = [];
   const change = (type, f, min) => {
     const a = sum(now, 'app', f), b = sum(old, 'app', f);

@@ -134,10 +134,11 @@ async function runProfile(port, url, lang, device) {
 
   // KLİP 1: Kapalı kepenkler (#setup) -> Örnek çarşıyı gez -> Kepenk açılır, vapur yanaşır, müşteriler iner, altınlar belirir!
   await captureClip(cdp, path.join(OUT, `${prefix}-01-bazaar.mp4`), 5200, 15, [
-    { at: 900, run: () => cdp.eval(`document.getElementById('setup-demo')?.click()`) },
+    { at: 850, run: () => cdp.eval(`document.getElementById('setup-demo')?.click(); setTimeout(()=>document.getElementById('street')?.scrollIntoView({ behavior: 'instant', block: 'center' }), 150)`) },
   ]);
 
   // KLİP 2: Dükkânların üstündeki zıplayan altınları tek tek + hepsini toplama (uçan altınlar -> kasa doluyor!)
+  await cdp.eval(`document.getElementById('street')?.scrollIntoView({ behavior: 'instant', block: 'center' })`);
   await captureClip(cdp, path.join(OUT, `${prefix}-02-collect.mp4`), 3800, 15, [
     { at: 400, run: () => cdp.eval(`document.querySelectorAll('.coin')[0]?.click()`) },
     { at: 1100, run: () => cdp.eval(`document.querySelectorAll('.coin')[0]?.click()`) },
